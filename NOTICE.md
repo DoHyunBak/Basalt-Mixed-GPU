@@ -4,12 +4,12 @@ This repository (`Basalt-Mixed-GPU`) contains standalone patch generators, custo
 
 ## Upstream Engine
 
-- **Project:** `basalt` (`jesdga/basalt`)
-- **URL:** https://github.com/jesdga/basalt
+- **Project:** `basalt` (`jesdga95/basalt`)
+- **URL:** https://github.com/jesdga95/basalt
 - **Pinned Tag:** `v0.10.0`
 - **Pinned Commit:** `a4cfc94f798402d9895a55a68fdd3fafcc6ec429`
 - **License:** MIT License (`Copyright (c) 2026 Jesús Gulfo`)
-- `patch_basalt_v10_muse_ampere.py` and `test_patch_basalt_v10_muse_ampere.py` contain short verbatim anchor snippets from `jesdga/basalt` strictly for deterministic patching and unit-testing under the MIT License below.
+- `patch_basalt_v10_muse_ampere.py` and `test_patch_basalt_v10_muse_ampere.py` contain short verbatim anchor snippets from `jesdga95/basalt` strictly for deterministic patching and unit-testing under the MIT License below.
 - Users clone upstream `basalt` directly and apply the patch script locally. If you redistribute patched binaries or derived source files based on upstream `basalt`, retain the upstream MIT copyright and permission notice below.
 
 ```text
@@ -36,17 +36,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Referenced Secondary Engine
+## Referenced Secondary Engines
 
 - **Project:** `llama.cpp` (`ggml-org/llama.cpp`)
 - **License:** MIT License
 - No `llama.cpp` source code or compiled binaries are redistributed in this repository; only example configuration templates and documentation are included.
+- **Project:** **Strata** — referenced third-party inference runtime mentioned strictly in benchmark comparisons (not bundled or redistributed).
 
 ## Referenced Model Releases
 
 - **Meta Muse Glimmer 1.5 30B (Apache-2.0)** — Basalt Pack: `jesdga/Muse-Glimmer-1.5-Basalt` (https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt)
 - **Qwen4-35B-A3B (Apache-2.0)** — Basalt Packs: `jesdga/Qwen4-35B-A3B-Basalt` and referenced community Basalt packs
 - **Inkling-2-Mini** — Referenced Basalt Packs: `jesdga/Inkling-2-Mini-Basalt` and community packs listed in the per-model guide
+- **DFlash-2** — Referenced speculative drafter; verify terms on the upstream model card
+- **Qwen3-TTS (Apache-2.0)** — Referenced strictly in benchmark and stack comparisons (not bundled)
+- **mMARCO** — Referenced reranker mentioned strictly in benchmark and CPU auxiliary stack comparisons; verify terms on the upstream model card
+- **EmbeddingGemma 2** — Referenced strictly in the CPU auxiliary stack example; verify terms on the upstream model card
 - No model weights, tokenizers, or upstream model source code are redistributed here. Model weights are downloaded separately from their official distributors and remain governed by their respective licenses.
 
 ## CUDA / Container Toolchains
@@ -57,3 +62,7 @@ SOFTWARE.
 ## Trademarks & Non-Affiliation
 
 NVIDIA, GeForce, RTX, CUDA, cuBLAS, Blackwell, Ampere, Meta, and Muse Glimmer are trademarks or registered trademarks of their respective owners. `Basalt-Mixed-GPU` is an independent community project and is not affiliated with, sponsored by, or endorsed by NVIDIA, Meta, or the upstream `basalt` authors.
+
+## Reporting Attribution or License Concerns
+
+If you discover any attribution error, missing credit, license mismatch, copyright concern, or accidental sensitive-data exposure, please let us know — **your help is genuinely appreciated**. Open a GitHub Issue for attribution, license, or copyright fixes, or see [SECURITY.md](SECURITY.md) for private security and privacy reporting.

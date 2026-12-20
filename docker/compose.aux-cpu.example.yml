@@ -7,7 +7,7 @@ name: mixed-gpu-aux-cpu
 
 services:
   aux-embed:
-    image: ${AUX_EMBED_IMAGE:-your-cpu-embed-image:latest}
+    image: ${AUX_EMBED_IMAGE:-your-cpu-embed-image:local}
     pull_policy: never
     restart: unless-stopped
     logging:
@@ -31,7 +31,7 @@ services:
     command: ["-m", "/models/embeddinggemma-2-Q8_0.gguf", "-ngl", "0", "-fa", "off", "-t", "6", "--host", "0.0.0.0", "--port", "8080"]
 
   aux-stt:
-    image: ${AUX_STT_IMAGE:-your-cpu-stt-image:latest}
+    image: ${AUX_STT_IMAGE:-your-cpu-stt-image:local}
     pull_policy: never
     restart: unless-stopped
     logging:
@@ -55,7 +55,7 @@ services:
     command: ["-m", "/models/ggml-small-q8_0.bin", "--host", "0.0.0.0", "--port", "18994", "-t", "6", "-l", "auto", "-nf"]
 
   aux-tts:
-    image: ${AUX_TTS_IMAGE:-your-cpu-tts-image:latest}
+    image: ${AUX_TTS_IMAGE:-your-cpu-tts-image:local}
     pull_policy: never
     restart: unless-stopped
     logging:
@@ -81,7 +81,7 @@ services:
       - "127.0.0.1:18995:18995"
 
   aux-rerank:
-    image: ${AUX_RERANK_IMAGE:-your-cpu-rerank-image:latest}
+    image: ${AUX_RERANK_IMAGE:-your-cpu-rerank-image:local}
     pull_policy: never
     restart: unless-stopped
     logging:

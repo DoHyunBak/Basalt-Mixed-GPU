@@ -108,3 +108,5 @@ Full SHA-256 registry, 1-5 slot sweeps, OOM logs, and aux AI coexistence footpri
 ## License & Notices
 
 Released under the [MIT License](LICENSE). See [NOTICE.md](NOTICE.md) for upstream `basalt` (MIT) and model attributions.
+
+If you spot any copyright, license, attribution, privacy, or security issue, **we would sincerely appreciate it if you let us know**. Please open a GitHub Issue for copyright, license, or attribution concerns, or use the repository **Security** tab (**Report a vulnerability**) for private security or privacy reports. Details: [SECURITY.md](SECURITY.md).

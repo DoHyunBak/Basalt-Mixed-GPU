@@ -6,7 +6,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-UPSTREAM_REPO="https://github.com/jesdga/basalt.git"
+UPSTREAM_REPO="https://github.com/jesdga95/basalt.git"
 UPSTREAM_COMMIT="a4cfc94f798402d9895a55a68fdd3fafcc6ec429"
 
 ROOT="${BASALT_ROOT:-$HOME/basalt-v0.10}"

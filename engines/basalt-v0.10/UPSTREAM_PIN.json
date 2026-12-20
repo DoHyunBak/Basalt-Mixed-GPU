@@ -1,6 +1,6 @@
 {
   "engine": "basalt",
-  "upstream_repo": "https://github.com/jesdga/basalt",
+  "upstream_repo": "https://github.com/jesdga95/basalt",
   "upstream_tag": "v0.10.0",
   "upstream_commit": "a4cfc94f798402d9895a55a68fdd3fafcc6ec429",
   "cuda_toolkit": "13.0",

@@ -17,7 +17,7 @@ export GPU_AMPERE="GPU-your-ampere-uuid"
 
 ```bash
 SRC="$HOME/basalt-v0.10/src"
-git clone https://github.com/jesdga/basalt.git "$SRC"
+git clone https://github.com/jesdga95/basalt.git "$SRC"
 git -C "$SRC" checkout a4cfc94f798402d9895a55a68fdd3fafcc6ec429
 ```
 

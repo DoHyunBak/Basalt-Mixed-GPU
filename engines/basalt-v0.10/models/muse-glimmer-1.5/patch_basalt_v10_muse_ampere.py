@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
-# Contains short verbatim patch anchors from jesdga/basalt (MIT, Copyright (c) 2026 Jesús Gulfo). See NOTICE.md.
+# Contains short verbatim patch anchors from jesdga95/basalt (MIT, Copyright (c) 2026 Jesús Gulfo). See NOTICE.md.
 """Deterministic, idempotent patcher for Basalt v0.10.0 Muse Glimmer 1.5 mixed-arch split.
 
 Enables Blackwell (sm_120, e.g. RTX 5070, card 0: native FP4, embedding, head, DFlash-2, dynamic vision)
