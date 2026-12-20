@@ -4,6 +4,16 @@ Mixed-architecture multi-GPU patches, CUDA/PTX fallback kernels, VRAM tuning gui
 
 **Languages:** English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
+> **Hardware Note (Consumer PCIe x4 Slot & Role of the RTX 3060):** This setup targets a **standard consumer motherboard** where the secondary card (RTX 3060 12GB) sits in a chipset **PCIe x4 slot** (no dual x16 or NVLink). Splitting or offloading main LLM weights onto the RTX 3060 (`split` / `peer`) is primarily an **experimental push** to see how far mixed consumer hardware can go under x4 bandwidth limits. In practical daily use on a consumer x4 board, the most important and bottleneck-free role for the RTX 3060 12GB is hosting **independent sub-models** (Embedding, STT, TTS, Reranker, Vision/OCR, image generation — see companion repo [Support-3060-GPU](https://github.com/DoHyunBak/Support-3060-GPU)), which run inside its own 12GB VRAM with negligible PCIe x4 traffic while leaving the primary x16 card dedicated to the main LLM.
+
+## Reference Dual-GPU Rig (RTX 5070 12GB + RTX 3060 12GB)
+
+**Front View (Top: RTX 5070 12GB / Bottom: RTX 3060 12GB)**
+
+![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig front view](assets/rig-5070-3060-front.jpg)
+
+*All photos are re-encoded pixel-only with EXIF, GPS, XMP, and camera metadata stripped and verified by the sanitization scanner.*
+
 ## Why This Repo Exists
 
 Upstream `basalt v0.10.0` runs Muse Glimmer 1.5 30B NVFP4 at native speed on Blackwell (`sm_120`), using TMA (`cp.async.bulk.tensor`) and FP4 Tensor Cores. Adding an Ampere card (`sm_86`, such as an RTX 3060 12GB) in `--gpu-mode split` fails at multiple layers: architecture gating, CMake per-file compile flags, occupancy queries, DFlash-2 tap event initialization, and `sm_120`-only kernels.
