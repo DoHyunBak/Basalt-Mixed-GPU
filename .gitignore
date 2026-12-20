@@ -1,0 +1,33 @@
+# Model packs and large weights
+*.basalt
+*.gguf
+*.safetensors
+*.bin
+
+# Build outputs, logs, and patch backups
+build/
+build-*/
+logs/
+patch_backup_*/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets and local databases
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite3
+*.db
+
+# OS metadata
+.DS_Store
+Thumbs.db

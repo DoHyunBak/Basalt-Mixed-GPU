@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "alias": "Muse-Glimmer-1.5",
+      "model": "/models/Muse-Glimmer-1.5-30B-NVFP4.basalt",
+      "gpu": "0,1",
+      "gpu-mode": "split",
+      "kv": "nvfp4",
+      "kv-pool": "full",
+      "max-context": 786432,
+      "max-running": 1,
+      "vision": "dynamic",
+      "reasoning-effort": "high",
+      "conversation-cache-dir": "/cache/Muse-Glimmer-1.5"
+    },
+    {
+      "alias": "Muse-Glimmer-1.5-workers",
+      "model": "/models/Muse-Glimmer-1.5-30B-NVFP4.basalt",
+      "gpu": "0,1",
+      "gpu-mode": "split",
+      "kv": "nvfp4",
+      "kv-pool": "full",
+      "max-context": 262144,
+      "max-running": 4,
+      "vision": "off",
+      "reasoning-effort": "high",
+      "temperature": 0.6,
+      "conversation-cache-dir": "/cache/Muse-Glimmer-1.5-workers"
+    }
+  ],
+  "engine": {
+    "stall-seconds": 180,
+    "vram-reserve-mib": 256
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 18990,
+    "totals-file": "none",
+    "health-loading": "503",
+    "max-loaded-models": 1
+  }
+}
