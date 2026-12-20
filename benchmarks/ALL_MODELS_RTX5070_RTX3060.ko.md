@@ -6,13 +6,14 @@
 
 ## 1. 한눈에 보는 모델·엔진 선택표
 
-| 모델 및 엔진 | 모드 | 검증 최대 컨텍스트 | 대표 실측 속도 | 호스트 RAM 오프로드 | 상태 |
+| 모델 및 엔진 | 모드 | 검증 최대 컨텍스트 | 대표 실측 속도 | 호스트 RAM 오프로드 | 상태 / 가이드 |
 | --- | --- | ---: | --- | --- | --- |
-| **Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` 패치)** | `split` (`sm_120 + sm_86`) | **768K** (`786,432`) | `pp4096 828 t/s`, `tg struct 158 t/s`, `tg conv 32 t/s`, `T=1 26.8 t/s` | **0 B** (VRAM 100%) | 현행 주력 밀집 모델 |
-| **Qwen4-35B-A3B NVFP4 (`basalt`, Expert-Tier)** | `peer` (5슬롯) | **512K** 풀 (슬롯당 `200K` 검증) | `4K 219 t/s`, `48K 228.5 t/s`, `120K 225.7 t/s`, 5슬롯 웜 합산 **`338.1 t/s`** | 전문가 약 14~18 GiB | 현행 다중 슬롯 MoE |
-| **Qwen4-35B-A3B NVFP4 (`basalt`, 5070 단독)** | `solo` | **512K** | `4K 220.0 t/s`, `48K 203.7 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | 전문가 약 14~18 GiB | 3060 보조 AI 양보용 |
+| **Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` 패치)** | `split` (`sm_120 + sm_86`) | **768K** (`786,432`) | `pp4096 828 t/s`, `tg struct 158 t/s`, `tg conv 32 t/s`, `T=1 26.8 t/s` | **0 B** (VRAM 100%) | 현행 주력 ([GUIDE](../engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ko.md)) |
+| **Qwen4-35B-A3B NVFP4 (`basalt`, Expert-Tier)** | `peer` (5슬롯) | **512K** 풀 (슬롯당 `200K` 검증) | `4K 219 t/s`, `48K 228.5 t/s`, `120K 225.7 t/s`, 5슬롯 웜 합산 **`338.1 t/s`** | 전문가 약 14~18 GiB | 현행 병렬 ([GUIDE](../engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ko.md)) |
+| **Qwen4-35B-A3B NVFP4 (`basalt`, 5070 단독)** | `solo` | **512K** | `4K 220.0 t/s`, `48K 203.7 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | 전문가 약 14~18 GiB | 보조 AI 양보용 ([GUIDE](../engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ko.md)) |
+| **Inkling-2-Mini NVFP4 (`basalt`, 5070 단독)** | `solo` | 약 60K 목표 | 검토 완료 (`int8` / `fp8`) | 없음 | 보류 ([GUIDE](../engines/basalt-v0.10/models/inkling-2-mini/GUIDE.ko.md)) |
 | **Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata)** | 듀얼 GPU | **1M** (`1,048,576`) | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | 있음 | 퇴역 (Basalt 대비 2배 느림) |
-| **Muse Glimmer 1.5 30B INT4-Q4_K (`llama.cpp` CUDA)** | `split-mode layer 9,9` | `128K q8_0` (비전 ON) / `256K q4_0` (비전 OFF) | 적재 한계 검증 완료; `448K`는 `q8_0`/`q4_0` 모두 OOM | 없음 | 패치 Basalt로 대체 |
+| **Muse Glimmer 1.5 30B INT4-Q4_K (`llama.cpp` CUDA)** | `split-mode layer 9,9` | `128K q8_0` (비전 ON) / `256K q4_0` (비전 OFF) | 적재 한계 검증 완료; `448K`는 `q8_0`/`q4_0` 모두 OOM | 없음 | 대체 ([GUIDE](../engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.ko.md)) |
 | **InVRAM 12GB-1M (`.g8d`, 약 2.5 bpw)** | 단일 GPU | 1M (표기값) | 배포 전 제외 | - | 제외 (4비트 하한 미달) |
 
 ## 2. 검증 완료 모델 팩 및 SHA-256 목록

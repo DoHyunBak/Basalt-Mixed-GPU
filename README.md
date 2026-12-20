@@ -62,29 +62,32 @@ Full details: [ALL_MODELS_RTX5070_RTX3060.md](benchmarks/ALL_MODELS_RTX5070_RTX3
 
 ## All Tested Models on RTX 5070 12GB + RTX 3060 12GB
 
-| Model & Engine | Mode | Max Context | Headline Speed | Host RAM Offload |
-| --- | --- | ---: | --- | --- |
-| Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` patched) | `split` | **768K** | `pp4096 828 t/s`, `tg struct 158 t/s`, `T=1 26.8 t/s` | **0 B** |
-| Qwen4-35B-A3B NVFP4 (`basalt`, 5-slot) | `peer` | **512K** pool | `48K 228.5 t/s`, `120K 225.7 t/s`, warm agg **`338.1 t/s`** | ~14-18 GiB |
-| Qwen4-35B-A3B NVFP4 (`basalt`, 5070 only) | `solo` | **512K** | `4K 220.0 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | ~14-18 GiB |
-| Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata) | Dual GPU | **1M** | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | Yes |
-| Muse Glimmer 1.5 30B INT4 (`llama.cpp` CUDA) | `split 9,9` | `128K q8_0` / `256K q4_0` | `448K` OOM on both `q8_0` and `q4_0` | None |
+| Model & Engine | Mode | Max Context | Headline Speed | Host RAM Offload | Setup Guide |
+| --- | --- | ---: | --- | --- | --- |
+| Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` patched) | `split` | **768K** | `pp4096 828 t/s`, `tg struct 158 t/s`, `T=1 26.8 t/s` | **0 B** | [GUIDE.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md) |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5-slot) | `peer` | **512K** pool | `48K 228.5 t/s`, `120K 225.7 t/s`, warm agg **`338.1 t/s`** | ~14-18 GiB | [GUIDE.md](engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.md) |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5070 only) | `solo` | **512K** | `4K 220.0 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | ~14-18 GiB | [GUIDE.md](engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.md) |
+| Inkling-2-Mini NVFP4 (`basalt`, 5070 only) | `solo` | ~60K target | Deferred after validation | None | [GUIDE.md](engines/basalt-v0.10/models/inkling-2-mini/GUIDE.md) |
+| Muse Glimmer 1.5 30B INT4 (`llama.cpp` CUDA) | `split 9,9` | `128K q8_0` / `256K q4_0` | `448K` OOM on both `q8_0` and `q4_0` | None | [GUIDE.md](engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.md) |
+| Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata) | Dual GPU | **1M** | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | Yes | Retired (see matrix) |
 
 Full SHA-256 registry, 1-5 slot sweeps, OOM logs, and aux AI coexistence footprints: [ALL_MODELS_RTX5070_RTX3060.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.md).
 
 ## Repository Layout
 
-- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`
+- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`, `compose.aux-cpu.example.yml`
 - `scripts/setup_mixed_gpu.sh` - Turn-key idempotent builder (image, pinned clone, patch, offline CUDA 13 build, cubin check, venv, configs)
 - `docs/01-why-50xx-30xx-fails.md` - All 7 root causes and exact fixes for mixed `sm_120 + sm_86` split
 - `docs/02-ampere-bf16-mma.md` - Register-spill analysis and Ampere BF16 `m16n8k16` MMA kernel design
 - `docs/03-vram-11g-tuning.md` - Dual-12GB VRAM accounting, `kv-pool=full`, `vision_room`, and `768K` tuning
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - Pinned upstream repo, tag, commit, and CUDA version
-- `engines/basalt-v0.10/models/muse-glimmer-1.5/` - Patcher, standalone pytest suite, example config, guide, and benchmark report
-- `engines/basalt-v0.10/models/qwen4-35b-a3b/config.example.json` - Verified 5-slot 512K PEER config
+- `engines/basalt-v0.10/models/muse-glimmer-1.5/` - Patcher, standalone pytest suite, example config, [GUIDE.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md), and benchmark report
+- `engines/basalt-v0.10/models/qwen4-35b-a3b/` - 5-slot PEER config, multi-profile router config, and [GUIDE.md](engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.md)
+- `engines/basalt-v0.10/models/inkling-2-mini/` - Solo config profile and [GUIDE.md](engines/basalt-v0.10/models/inkling-2-mini/GUIDE.md)
+- `engines/llama-cpp/models/muse-glimmer-1.5/` - Router presets, hardened Compose, and [GUIDE.md](engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.md)
 - `benchmarks/ALL_MODELS_RTX5070_RTX3060.md` - Complete model, pack SHA-256, OOM, and speed compendium (`EN`/`KO`/`JA`)
 - `benchmarks/stream_bench.py` - OpenAI-compatible SSE streaming benchmark (TTFT, prefill/decode t/s, warm cache hit, optional peak VRAM)
-- `scripts/audit_public_sanitization.py` - Reusable pre-push leak scanner for public repositories
+- `scripts/audit_public_sanitization.py` - Reusable pre-push privacy and secret leak scanner for public repositories
 
 ## Quick Start (Turn-Key RTX 5070 + RTX 3060)
 

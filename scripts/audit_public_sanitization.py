@@ -83,6 +83,18 @@ _GENERIC_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"|-----BEGIN [A-Z ]*PRIVATE " + r"KEY-----)"
         ),
     ),
+    (
+        "windows_local_path",
+        re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:\\(?:" + r"dev|tools|security)\b", re.IGNORECASE),
+    ),
+    (
+        "google_private_url",
+        re.compile(r"https?://(?:docs|drive)\.google" + r"\.com/", re.IGNORECASE),
+    ),
+    (
+        "korean_phone_or_rrn",
+        re.compile(r"(?:\b01[016789]-\d{3,4}-\d{4}\b|\b\d{6}-[1-4]\d{6}\b)"),
+    ),
 )
 
 _HANJA_RULE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")

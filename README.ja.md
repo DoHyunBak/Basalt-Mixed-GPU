@@ -62,29 +62,32 @@
 
 ## RTX 5070 12GB + RTX 3060 12GB 検証モデル一覧
 
-| モデルとエンジン | モード | 最大コンテキスト | 代表速度 | ホスト RAM オフロード |
-| --- | --- | ---: | --- | --- |
-| Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` パッチ) | `split` | **768K** | `pp4096 828 t/s`, `tg struct 158 t/s`, `T=1 26.8 t/s` | **0 B** |
-| Qwen4-35B-A3B NVFP4 (`basalt`, 5スロット) | `peer` | **512K** プール | `48K 228.5 t/s`, `120K 225.7 t/s`, warm 合計 **`338.1 t/s`** | 約 14-18 GiB |
-| Qwen4-35B-A3B NVFP4 (`basalt`, 5070 単独) | `solo` | **512K** | `4K 220.0 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | 約 14-18 GiB |
-| Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata) | デュアル GPU | **1M** | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | あり |
-| Muse Glimmer 1.5 30B INT4 (`llama.cpp` CUDA) | `split 9,9` | `128K q8_0` / `256K q4_0` | `448K` は `q8_0`/`q4_0` とも OOM | なし |
+| モデルとエンジン | モード | 最大コンテキスト | 代表速度 | ホスト RAM オフロード | 手順ガイド |
+| --- | --- | ---: | --- | --- | --- |
+| Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` パッチ) | `split` | **768K** | `pp4096 828 t/s`, `tg struct 158 t/s`, `T=1 26.8 t/s` | **0 B** | [GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md) |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5スロット) | `peer` | **512K** プール | `48K 228.5 t/s`, `120K 225.7 t/s`, warm 合計 **`338.1 t/s`** | 約 14-18 GiB | [GUIDE.ja.md](engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ja.md) |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5070 単独) | `solo` | **512K** | `4K 220.0 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | 約 14-18 GiB | [GUIDE.ja.md](engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ja.md) |
+| Inkling-2-Mini NVFP4 (`basalt`, 5070 単独) | `solo` | 約 60K 想定 | 検証後に保留 | なし | [GUIDE.ja.md](engines/basalt-v0.10/models/inkling-2-mini/GUIDE.ja.md) |
+| Muse Glimmer 1.5 30B INT4 (`llama.cpp` CUDA) | `split 9,9` | `128K q8_0` / `256K q4_0` | `448K` は `q8_0`/`q4_0` とも OOM | なし | [GUIDE.ja.md](engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.ja.md) |
+| Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata) | デュアル GPU | **1M** | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | あり | 退役 (総覧参照) |
 
 全 SHA-256、1-5スロット拡張表、OOM ログ、補助 AI 共存実測: [ALL_MODELS_RTX5070_RTX3060.ja.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md)
 
 ## リポジトリ構成
 
-- `docker/` - `Dockerfile.cuda13-builder`、`.env.example`、`compose.muse-glimmer-split.yml`、`compose.qwen4-peer.yml`
+- `docker/` - `Dockerfile.cuda13-builder`、`.env.example`、`compose.muse-glimmer-split.yml`、`compose.qwen4-peer.yml`、`compose.aux-cpu.example.yml`
 - `scripts/setup_mixed_gpu.sh` - イメージビルド、固定クローン、パッチ、オフライン CUDA 13 ビルド、cubin 検証、venv・設定自動構築
 - [docs/ja/01-why-50xx-30xx-fails.md](docs/ja/01-why-50xx-30xx-fails.md) - 混在構成で分割が失敗する 7つの原因と修正内容
 - [docs/ja/02-ampere-bf16-mma.md](docs/ja/02-ampere-bf16-mma.md) - レジスタスピル解析と Ampere BF16 `m16n8k16` MMA 設計
 - [docs/ja/03-vram-11g-tuning.md](docs/ja/03-vram-11g-tuning.md) - デュアル 12GB VRAM 配分、`kv-pool=full`、ビジョン予約、`768K` チューニング
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - 上流リポジトリ、タグ、コミット、CUDA バージョン固定情報
 - `engines/basalt-v0.10/models/muse-glimmer-1.5/` - パッチスクリプト、単体テスト、設定例、[GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md)、ベンチマーク結果
-- `engines/basalt-v0.10/models/qwen4-35b-a3b/config.example.json` - 検証済み 5スロット 512K PEER 設定
+- `engines/basalt-v0.10/models/qwen4-35b-a3b/` - 5スロット PEER 設定、マルチプロファイル設定、[GUIDE.ja.md](engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ja.md)
+- `engines/basalt-v0.10/models/inkling-2-mini/` - 単独設定プロファイル、[GUIDE.ja.md](engines/basalt-v0.10/models/inkling-2-mini/GUIDE.ja.md)
+- `engines/llama-cpp/models/muse-glimmer-1.5/` - ルータープリセット、Compose、[GUIDE.ja.md](engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.ja.md)
 - [benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md) - 全モデル・SHA-256・OOM・ベンチマーク総覧
 - `benchmarks/stream_bench.py` - OpenAI 互換 SSE ストリーミングベンチマークツール
-- `scripts/audit_public_sanitization.py` - 公開プッシュ前の機密情報漏えい検査スキャナ
+- `scripts/audit_public_sanitization.py` - 公開プッシュ前の個人情報・シークレット漏えい検査スキャナ
 
 ## クイックスタート (ワンコマンド 5070 + 3060 構築)
 

@@ -6,13 +6,14 @@
 
 ## 1. モデル・エンジン選定マトリクス
 
-| モデルとエンジン | モード | 検証最大コンテキスト | 代表速度 | ホスト RAM オフロード | 状態 |
+| モデルとエンジン | モード | 検証最大コンテキスト | 代表速度 | ホスト RAM オフロード | 状態 / 手順 |
 | --- | --- | ---: | --- | --- | --- |
-| **Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` パッチ)** | `split` (`sm_120 + sm_86`) | **768K** (`786,432`) | `pp4096 828 t/s`, `tg struct 158 t/s`, `tg conv 32 t/s`, `T=1 26.8 t/s` | **0 B** (VRAM 100%) | 主力デンスモデル |
-| **Qwen4-35B-A3B NVFP4 (`basalt`, Expert-Tier)** | `peer` (5スロット) | **512K** プール (スロット `200K` 検証) | `4K 219 t/s`, `48K 228.5 t/s`, `120K 225.7 t/s`, 5スロット warm 合計 **`338.1 t/s`** | エキスパート約 14-18 GiB | 主力並列 MoE |
-| **Qwen4-35B-A3B NVFP4 (`basalt`, 5070 単独)** | `solo` | **512K** | `4K 220.0 t/s`, `48K 203.7 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | エキスパート約 14-18 GiB | 3060 を補助 AI へ解放 |
+| **Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` パッチ)** | `split` (`sm_120 + sm_86`) | **768K** (`786,432`) | `pp4096 828 t/s`, `tg struct 158 t/s`, `tg conv 32 t/s`, `T=1 26.8 t/s` | **0 B** (VRAM 100%) | 主力 ([GUIDE](../engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md)) |
+| **Qwen4-35B-A3B NVFP4 (`basalt`, Expert-Tier)** | `peer` (5スロット) | **512K** プール (スロット `200K` 検証) | `4K 219 t/s`, `48K 228.5 t/s`, `120K 225.7 t/s`, 5スロット warm 合計 **`338.1 t/s`** | エキスパート約 14-18 GiB | 主力並列 ([GUIDE](../engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ja.md)) |
+| **Qwen4-35B-A3B NVFP4 (`basalt`, 5070 単独)** | `solo` | **512K** | `4K 220.0 t/s`, `48K 203.7 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | エキスパート約 14-18 GiB | 3060 解放用 ([GUIDE](../engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.ja.md)) |
+| **Inkling-2-Mini NVFP4 (`basalt`, 5070 単独)** | `solo` | 約 60K 想定 | 検証済み (`int8` / `fp8`) | なし | 保留 ([GUIDE](../engines/basalt-v0.10/models/inkling-2-mini/GUIDE.ja.md)) |
 | **Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata)** | デュアル GPU | **1M** (`1,048,576`) | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | あり | 退役 (Basalt 比で約 2倍遅い) |
-| **Muse Glimmer 1.5 30B INT4-Q4_K (`llama.cpp` CUDA)** | `split-mode layer 9,9` | `128K q8_0` (Vision ON) / `256K q4_0` (Vision OFF) | ロード限界検証済み; `448K` は `q8_0`/`q4_0` とも OOM | なし | パッチ版 Basalt へ移行 |
+| **Muse Glimmer 1.5 30B INT4-Q4_K (`llama.cpp` CUDA)** | `split-mode layer 9,9` | `128K q8_0` (Vision ON) / `256K q4_0` (Vision OFF) | ロード限界検証済み; `448K` は `q8_0`/`q4_0` とも OOM | なし | 移行済み ([GUIDE](../engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.ja.md)) |
 | **InVRAM 12GB-1M (`.g8d`, 約 2.5 bpw)** | 単一 GPU | 1M (公称) | 配備前除外 | - | 除外 (4ビット下限未満) |
 
 ## 2. 検証済みモデルパックと SHA-256 一覧

@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
+# Hardened Dual-GPU llama.cpp router stack for Muse Glimmer 1.5 30B GGUF (RTX 5070 + RTX 3060).
+# Copy docker/.env.example -> docker/.env and set GPU_BLACKWELL, GPU_AMPERE, LLAMA_BIN_DIR, LLAMA_MODELS_DIR.
+name: mixed-gpu-llama-muse
+
+services:
+  llama-muse:
+    image: ${BASALT_BUILDER_IMAGE:-basalt-mixed-gpu:cuda13-py312}
+    pull_policy: never
+    container_name: mixed-gpu-llama-muse
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 1024
+    user: "${BASALT_UID:-1000}:${BASALT_GID:-1000}"
+    ipc: private
+    shm_size: "2g"
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    ports:
+      - "127.0.0.1:${BASALT_PORT:-18990}:18990"
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "TRANSFORMERS_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_BLACKWELL},${GPU_AMPERE}"
+      - "LD_LIBRARY_PATH=${LLAMA_BIN_DIR}:/usr/local/cuda/lib64"
+    volumes:
+      - type: bind
+        source: "${LLAMA_BIN_DIR:?set LLAMA_BIN_DIR}"
+        target: "${LLAMA_BIN_DIR}"
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${LLAMA_MODELS_DIR:?set LLAMA_MODELS_DIR}"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "./presets.example.ini"
+        target: /configs/presets.ini
+        read_only: true
+        bind: {create_host_path: false}
+    command:
+      - "${LLAMA_BIN_DIR}/llama-server"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "18990"
+      - "--offline"
+      - "--metrics"
+      - "--models-max"
+      - "1"
+      - "--models-preset"
+      - "/configs/presets.ini"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_BLACKWELL:?set GPU_BLACKWELL in docker/.env}"
+                - "${GPU_AMPERE:?set GPU_AMPERE in docker/.env}"
+              capabilities: [gpu]

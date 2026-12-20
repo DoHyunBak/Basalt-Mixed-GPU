@@ -6,13 +6,14 @@ Every model, engine, memory-fit failure, and verified benchmark speed measured o
 
 ## 1. Master Decision Matrix
 
-| Model & Engine | Mode | Max Verified Context | Headline Speed | Host RAM Offload | Status |
+| Model & Engine | Mode | Max Verified Context | Headline Speed | Host RAM Offload | Status / Guide |
 | --- | --- | ---: | --- | --- | --- |
-| **Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` patched)** | `split` (`sm_120 + sm_86`) | **768K** (`786,432`) | `pp4096 828 t/s`, `tg struct 158 t/s`, `tg conv 32 t/s`, `T=1 26.8 t/s` | **0 B** (100% VRAM) | Active daily dense |
-| **Qwen4-35B-A3B NVFP4 (`basalt`, Expert-Tier)** | `peer` (5 slots) | **512K** pool (`200K`/slot sweep) | `4K 219 t/s`, `48K 228.5 t/s`, `120K 225.7 t/s`, 5-slot warm agg **`338.1 t/s`** | ~14-18 GiB experts | Active multi-slot MoE |
-| **Qwen4-35B-A3B NVFP4 (`basalt`, 5070 only)** | `solo` | **512K** | `4K 220.0 t/s`, `48K 203.7 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | ~14-18 GiB experts | Keeps 3060 free |
+| **Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` patched)** | `split` (`sm_120 + sm_86`) | **768K** (`786,432`) | `pp4096 828 t/s`, `tg struct 158 t/s`, `tg conv 32 t/s`, `T=1 26.8 t/s` | **0 B** (100% VRAM) | Active ([GUIDE](../engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md)) |
+| **Qwen4-35B-A3B NVFP4 (`basalt`, Expert-Tier)** | `peer` (5 slots) | **512K** pool (`200K`/slot sweep) | `4K 219 t/s`, `48K 228.5 t/s`, `120K 225.7 t/s`, 5-slot warm agg **`338.1 t/s`** | ~14-18 GiB experts | Active ([GUIDE](../engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.md)) |
+| **Qwen4-35B-A3B NVFP4 (`basalt`, 5070 only)** | `solo` | **512K** | `4K 220.0 t/s`, `48K 203.7 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | ~14-18 GiB experts | Keeps 3060 free ([GUIDE](../engines/basalt-v0.10/models/qwen4-35b-a3b/GUIDE.md)) |
+| **Inkling-2-Mini NVFP4 (`basalt`, 5070 only)** | `solo` | ~60K target | Evaluated (`int8` / `fp8`) | None | Deferred ([GUIDE](../engines/basalt-v0.10/models/inkling-2-mini/GUIDE.md)) |
 | **Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata)** | Dual GPU | **1M** (`1,048,576`) | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | Yes | Retired (2x slower than Basalt) |
-| **Muse Glimmer 1.5 30B INT4-Q4_K (`llama.cpp` CUDA)** | `split-mode layer 9,9` | `128K q8_0` (Vision ON) / `256K q4_0` (Vision OFF) | Memory-fit validated; `448K` OOM on both `q8_0` and `q4_0` | None | Superseded by patched Basalt |
+| **Muse Glimmer 1.5 30B INT4-Q4_K (`llama.cpp` CUDA)** | `split-mode layer 9,9` | `128K q8_0` (Vision ON) / `256K q4_0` (Vision OFF) | Memory-fit validated; `448K` OOM on both `q8_0` and `q4_0` | None | Superseded ([GUIDE](../engines/llama-cpp/models/muse-glimmer-1.5/GUIDE.md)) |
 | **InVRAM 12GB-1M (`.g8d`, ~2.5 bpw)** | Single GPU | 1M (claimed) | Rejected before deploy | - | Rejected (< 4-bit quality floor) |
 
 ## 2. Verified Model Packs & SHA-256 Registry

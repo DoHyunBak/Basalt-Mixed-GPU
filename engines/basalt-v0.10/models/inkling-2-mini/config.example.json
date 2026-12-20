@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "alias": "Inkling2-official",
+      "model": "/models/Inkling-2-Mini-NVFP4-MX8.basalt",
+      "gpu": "0",
+      "kv": "int8",
+      "max-context": 65536,
+      "temperature": 0.6,
+      "top-p": 1.0,
+      "reasoning-budget-tokens": 8192,
+      "thinking-loop-tokens": 128,
+      "conversation-cache-dir": "/cache/Inkling2-official"
+    },
+    {
+      "alias": "Inkling2-uncensored",
+      "model": "/models/Inkling-2-Mini-Unbound-v3.1-NVFP4-q8.basalt",
+      "gpu": "0",
+      "kv": "fp8",
+      "max-context": 65536,
+      "temperature": 0.6,
+      "top-p": 1.0,
+      "reasoning-budget-tokens": 4096,
+      "thinking-loop-tokens": 128,
+      "conversation-cache-dir": "/cache/Inkling2-uncensored"
+    }
+  ],
+  "engine": {
+    "vram-reserve-mib": 384,
+    "stall-seconds": 180
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 18990,
+    "totals-file": "none",
+    "health-loading": "503",
+    "max-loaded-models": 1
+  }
+}
