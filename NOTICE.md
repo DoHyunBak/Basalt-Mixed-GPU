@@ -36,11 +36,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Referenced Model Release
+## Referenced Secondary Engine
 
-- **Model:** Meta Muse Glimmer 1.5 30B (Apache-2.0)
-- **Basalt Pack:** `jesdga/Muse-Glimmer-1.5-Basalt` (https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt)
-- No model weights, tokenizers, or Meta source code are redistributed here. Model weights are downloaded separately from their official distributors and remain governed by their respective licenses.
+- **Project:** `llama.cpp` (`ggml-org/llama.cpp`)
+- **License:** MIT License
+- No `llama.cpp` source code or compiled binaries are redistributed in this repository; only example configuration templates and documentation are included.
+
+## Referenced Model Releases
+
+- **Meta Muse Glimmer 1.5 30B (Apache-2.0)** — Basalt Pack: `jesdga/Muse-Glimmer-1.5-Basalt` (https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt)
+- **Qwen4-35B-A3B (Apache-2.0)** — Basalt Packs: `jesdga/Qwen4-35B-A3B-Basalt` and referenced community Basalt packs
+- **Inkling-2-Mini** — Referenced Basalt Packs: `jesdga/Inkling-2-Mini-Basalt` and community packs listed in the per-model guide
+- No model weights, tokenizers, or upstream model source code are redistributed here. Model weights are downloaded separately from their official distributors and remain governed by their respective licenses.
 
 ## CUDA / Container Toolchains
 

@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from typing import Any
+import urllib.parse
 import urllib.request
 
 DEFAULT_BUCKETS = ("short", "code", "4k", "16k", "64k", "128k", "256k", "128k_warm")
@@ -195,8 +196,17 @@ class _VramSampler:
         return [self._peaks[k] for k in sorted(self._peaks)]
 
 
+def validate_base_url(base_url: str) -> str:
+    """Restrict `--base-url` to explicit http/https URLs with a non-empty host."""
+    cleaned = base_url.strip().rstrip("/")
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Unsupported base URL (expected http:// or https://): {base_url!r}")
+    return cleaned
+
+
 def _detect_model(base_url: str, timeout: int) -> str:
-    url = f"{base_url.rstrip('/')}/v1/models"
+    url = f"{validate_base_url(base_url)}/v1/models"
     with urllib.request.urlopen(url, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     models = data.get("data") or []
@@ -227,7 +237,7 @@ def run_bucket(
         ensure_ascii=False,
     ).encode("utf-8")
     req = urllib.request.Request(
-        f"{base_url.rstrip('/')}/v1/chat/completions",
+        f"{validate_base_url(base_url)}/v1/chat/completions",
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",

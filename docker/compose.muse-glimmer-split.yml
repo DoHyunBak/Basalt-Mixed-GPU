@@ -1,5 +1,7 @@
 # Hardened Docker Compose for Muse Glimmer 1.5 30B NVFP4 (sm_120 + sm_86 Split, 768K).
 # Copy docker/.env.example -> docker/.env and set GPU_BLACKWELL, GPU_AMPERE, BASALT_ROOT.
+# Security: container listens on 0.0.0.0:18990 inside Docker bridge; host port is strictly loopback-bound (127.0.0.1).
+# If running basalt bare-metal outside Docker, change server.host in config.example.json to 127.0.0.1.
 name: basalt-mixed-gpu-muse
 
 services:

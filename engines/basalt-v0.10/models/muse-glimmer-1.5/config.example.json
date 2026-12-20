@@ -34,7 +34,7 @@
     "vram-reserve-mib": 256
   },
   "server": {
-    "host": "127.0.0.1",
+    "host": "0.0.0.0",
     "port": 18990,
     "totals-file": "none",
     "health-loading": "503",

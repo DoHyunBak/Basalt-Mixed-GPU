@@ -16,6 +16,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 _SKIP_DIRS = {".git", "__pycache__", ".venv", "venv", ".pytest_cache"}
@@ -95,13 +96,113 @@ _GENERIC_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "korean_phone_or_rrn",
         re.compile(r"(?:\b01[016789]-\d{3,4}-\d{4}\b|\b\d{6}-[1-4]\d{6}\b)"),
     ),
+    (
+        "extended_provider_token",
+        re.compile(
+            r"(?:\bgho" + r"_[A-Za-z0-9]{20,}"
+            r"|\bghu" + r"_[A-Za-z0-9]{20,}"
+            r"|\bghs" + r"_[A-Za-z0-9]{20,}"
+            r"|\bghr" + r"_[A-Za-z0-9]{20,}"
+            r"|\bglpat" + r"-[A-Za-z0-9_-]{20,}"
+            r"|\bAIza" + r"[0-9A-Za-z_-]{35}\b"
+            r"|\bxox[baprs]" + r"-[A-Za-z0-9-]{10,}"
+            r"|\bsk_live" + r"_[A-Za-z0-9]{16,}"
+            r"|\brk_live" + r"_[A-Za-z0-9]{16,})"
+        ),
+    ),
+    (
+        "auth_header_or_basic_url",
+        re.compile(
+            r"(?:Authorization:\s*(?:Bearer" + r"|Basic)\s+[A-Za-z0-9._~+/=-]{16,}"
+            r"|https?://[^/\s:@]+:[^/\s@]+@)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "ssh_key_material",
+        re.compile(r"\bssh-(?:rsa|ed25519)\s+" + r"AAAA[0-9A-Za-z+/=]{20,}"),
+    ),
+    (
+        "private_or_tailscale_ipv6",
+        re.compile(
+            r"(?:\bfd7a" + r":115c:a1e0:[0-9a-f:]+\b"
+            r"|\bfe80" + r":[0-9a-f:]+\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "bidi_trojan_source",
+        re.compile(r"[\u202a-\u202e\u2066-\u2069]"),
+    ),
 )
 
 _HANJA_RULE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+_ALLOWED_ENV_TEMPLATES = {".env.example", ".env.sample", ".env.template"}
+_FORBIDDEN_EXACT_NAMES = {
+    ".npmrc",
+    ".netrc",
+    "credentials.json",
+}
+_FORBIDDEN_SUFFIXES = (
+    ".pem",
+    ".key",
+    ".p12",
+    ".pfx",
+    ".crt",
+    ".der",
+    ".keystore",
+    ".jks",
+    ".sqlite3",
+    ".db",
+)
+
+
+def _is_forbidden_filename(name: str) -> bool:
+    """Detect credential/key/DB filenames that must never enter a public repository."""
+    low = name.lower()
+    if low in _ALLOWED_ENV_TEMPLATES:
+        return False
+    if low == ".env" or low.startswith(".env."):
+        return True
+    if low in _FORBIDDEN_EXACT_NAMES:
+        return True
+    if low.endswith(_FORBIDDEN_SUFFIXES):
+        return True
+    if low.startswith("id_rsa") or low.startswith("id_ed25519"):
+        return True
+    if (low.startswith("service-account") or low.startswith("client_secret")) and low.endswith(".json"):
+        return True
+    return False
+
+
+def _is_ko_markdown(rel: str) -> bool:
+    low = rel.lower()
+    return low.endswith(".ko.md") or "/ko/" in f"/{low}"
+
+
+def _scan_lines(
+    rel: str,
+    lines: list[str],
+    deny_lower: tuple[tuple[str, str], ...],
+    *,
+    check_ko_hanja: bool,
+) -> list[Finding]:
+    findings: list[Finding] = []
+    for line_no, line in enumerate(lines, start=1):
+        for rule_name, rx in _GENERIC_RULES:
+            if rx.search(line):
+                findings.append(Finding(rel, line_no, rule_name))
+        if check_ko_hanja and _HANJA_RULE.search(line):
+            findings.append(Finding(rel, line_no, "hanja_in_ko_md"))
+        lowered = line.lower()
+        for raw_term, norm_term in deny_lower:
+            if norm_term in lowered:
+                findings.append(Finding(rel, line_no, f"extra_deny:{raw_term}"))
+    return findings
 
 
 def scan_root(root: Path, *, extra_deny: tuple[str, ...] = ()) -> tuple[int, list[Finding]]:
-    """Scan all text files under `root` and return `(files_scanned, findings)`."""
+    """Scan all text files (and forbidden filenames including binaries) under `root`."""
     findings: list[Finding] = []
     files_scanned = 0
     deny_lower = tuple((term, term.lower()) for term in extra_deny if term)
@@ -111,6 +212,9 @@ def scan_root(root: Path, *, extra_deny: tuple[str, ...] = ()) -> tuple[int, lis
             continue
         if any(part in _SKIP_DIRS for part in path.relative_to(root).parts):
             continue
+        rel = path.relative_to(root).as_posix()
+        if _is_forbidden_filename(path.name):
+            findings.append(Finding(rel, 0, "forbidden_secret_filename"))
         if path.suffix.lower() in _BINARY_SUFFIXES:
             continue
         try:
@@ -119,27 +223,93 @@ def scan_root(root: Path, *, extra_deny: tuple[str, ...] = ()) -> tuple[int, lis
             continue
 
         files_scanned += 1
-        rel = path.relative_to(root).as_posix()
-        is_ko_md = rel.lower().endswith(".ko.md") or "/ko/" in f"/{rel.lower()}"
-
-        for line_no, line in enumerate(text.splitlines(), start=1):
-            for rule_name, rx in _GENERIC_RULES:
-                if rx.search(line):
-                    findings.append(Finding(rel, line_no, rule_name))
-            if is_ko_md and _HANJA_RULE.search(line):
-                findings.append(Finding(rel, line_no, "hanja_in_ko_md"))
-            lowered = line.lower()
-            for raw_term, norm_term in deny_lower:
-                if norm_term in lowered:
-                    findings.append(Finding(rel, line_no, f"extra_deny:{raw_term}"))
+        findings.extend(
+            _scan_lines(rel, text.splitlines(), deny_lower, check_ko_hanja=_is_ko_markdown(rel))
+        )
 
     return files_scanned, findings
+
+
+def scan_git_history(root: Path, *, extra_deny: tuple[str, ...] = ()) -> tuple[int, list[Finding]]:
+    """Scan Git commit metadata and full patch history under `root` for leaked secrets or PII."""
+    if not (root / ".git").exists():
+        return 0, []
+
+    deny_lower = tuple((term, term.lower()) for term in extra_deny if term)
+    findings: list[Finding] = []
+
+    meta_proc = subprocess.run(
+        ["git", "-C", str(root), "log", "--all", "--format=%H%x09%an%x09%ae%x09%cn%x09%ce%x09%s"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if meta_proc.returncode != 0:
+        if "does not have any commits yet" in (meta_proc.stderr or "").lower():
+            return 0, []
+        raise RuntimeError(f"git log metadata scan failed: {meta_proc.stderr.strip()}")
+
+    meta_lines = [line for line in meta_proc.stdout.splitlines() if line.strip()]
+    for line in meta_lines:
+        parts = line.split("\t", 1)
+        commit_hash = parts[0][:10]
+        payload = parts[1] if len(parts) > 1 else line
+        findings.extend(
+            _scan_lines(f"git:meta:{commit_hash}", [payload], deny_lower, check_ko_hanja=False)
+        )
+
+    patch_proc = subprocess.run(
+        ["git", "-C", str(root), "log", "--all", "-p", "--no-color"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if patch_proc.returncode != 0:
+        raise RuntimeError(f"git log patch scan failed: {patch_proc.stderr.strip()}")
+
+    current_path = "unknown"
+    seen_forbidden: set[str] = set()
+    content_line = 0
+    for raw_line in patch_proc.stdout.splitlines():
+        if raw_line.startswith("diff --git "):
+            current_path = "unknown"
+            content_line = 0
+            continue
+        if raw_line.startswith("--- a/"):
+            old_p = raw_line[6:].strip()
+            if old_p != "/dev/null":
+                current_path = old_p
+            continue
+        if raw_line.startswith("+++ b/"):
+            new_p = raw_line[6:].strip()
+            if new_p != "/dev/null":
+                current_path = new_p
+            if current_path != "unknown" and current_path not in seen_forbidden:
+                if _is_forbidden_filename(Path(current_path).name):
+                    seen_forbidden.add(current_path)
+                    findings.append(Finding(f"git:history:{current_path}", 0, "forbidden_secret_filename"))
+            continue
+        if raw_line.startswith(("index ", "@@ ", "commit ", "Author:", "Date:", "new file mode ", "deleted file mode ")):
+            continue
+        if raw_line[:1] in ("+", "-", " "):
+            content_line += 1
+            body = raw_line[1:]
+            label = f"git:history:{current_path}"
+            for item in _scan_lines(label, [body], deny_lower, check_ko_hanja=_is_ko_markdown(current_path)):
+                findings.append(Finding(label, content_line, item.rule))
+
+    return len(meta_lines), findings
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Audit a repository tree for public-push privacy/secret leaks")
     parser.add_argument("--root", default=".", help="Repository root to scan")
     parser.add_argument("--extra-deny", action="append", default=[], help="Extra case-insensitive forbidden substring")
+    parser.add_argument("--git-history", action="store_true", help="Also scan all Git commit metadata and patch history")
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
@@ -147,14 +317,28 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[audit error] directory not found: {root}", file=sys.stderr)
         return 2
 
-    files_scanned, findings = scan_root(root, extra_deny=tuple(args.extra_deny))
+    deny = tuple(args.extra_deny)
+    files_scanned, findings = scan_root(root, extra_deny=deny)
+    commits_scanned = 0
+    if args.git_history:
+        try:
+            commits_scanned, hist_findings = scan_git_history(root, extra_deny=deny)
+        except RuntimeError as exc:
+            print(f"[audit error] {exc}", file=sys.stderr)
+            return 2
+        findings.extend(hist_findings)
+
+    history_note = f", {commits_scanned} commit(s)" if args.git_history else ""
     if findings:
-        print(f"[audit fail] scanned {files_scanned} file(s), {len(findings)} finding(s):", file=sys.stderr)
+        print(
+            f"[audit fail] scanned {files_scanned} file(s){history_note}, {len(findings)} finding(s):",
+            file=sys.stderr,
+        )
         for item in findings:
             print(f" - {item.rel_path}:{item.line_no} [{item.rule}]", file=sys.stderr)
         return 1
 
-    print(f"[audit ok] scanned {files_scanned} file(s), 0 findings")
+    print(f"[audit ok] scanned {files_scanned} file(s){history_note}, 0 findings")
     return 0
 
 

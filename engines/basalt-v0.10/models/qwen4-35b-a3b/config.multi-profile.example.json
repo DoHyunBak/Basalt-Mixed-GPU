@@ -51,7 +51,7 @@
     "stall-seconds": 180
   },
   "server": {
-    "host": "127.0.0.1",
+    "host": "0.0.0.0",
     "port": 18990,
     "parallel": 5,
     "totals-file": "none",

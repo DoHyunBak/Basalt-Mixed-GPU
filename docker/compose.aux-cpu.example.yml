@@ -2,45 +2,106 @@
 # Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
 # CPU-only auxiliary AI stack example (0 MiB GPU VRAM) for running alongside Muse Glimmer 1.5 768K.
 # Replace placeholder image names and model paths with your local containers/files.
+# Security: containers bind 0.0.0.0 internally inside Docker bridge; host ports are strictly loopback-bound (127.0.0.1).
 name: mixed-gpu-aux-cpu
 
 services:
   aux-embed:
     image: ${AUX_EMBED_IMAGE:-your-cpu-embed-image:latest}
     pull_policy: never
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${BASALT_UID:-1000}:${BASALT_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
     environment:
+      - "HOME=/tmp"
       - "CUDA_VISIBLE_DEVICES="
     ports:
-      - "127.0.0.1:18893:8080"
+      - "127.0.0.1:18993:8080"
     command: ["-m", "/models/embeddinggemma-2-Q8_0.gguf", "-ngl", "0", "-fa", "off", "-t", "6", "--host", "0.0.0.0", "--port", "8080"]
 
   aux-stt:
-    image: ${AUX_STT_IMAGE:-ghcr.io/ggml-org/whisper.cpp:main-cuda}
+    image: ${AUX_STT_IMAGE:-your-cpu-stt-image:latest}
     pull_policy: never
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${BASALT_UID:-1000}:${BASALT_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
     environment:
+      - "HOME=/tmp"
       - "CUDA_VISIBLE_DEVICES="
     ports:
-      - "127.0.0.1:18894:18894"
-    command: ["-m", "/models/ggml-small-q8_0.bin", "--host", "0.0.0.0", "--port", "18894", "-t", "6", "-l", "auto", "-nf"]
+      - "127.0.0.1:18994:18994"
+    command: ["-m", "/models/ggml-small-q8_0.bin", "--host", "0.0.0.0", "--port", "18994", "-t", "6", "-l", "auto", "-nf"]
 
   aux-tts:
     image: ${AUX_TTS_IMAGE:-your-cpu-tts-image:latest}
     pull_policy: never
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${BASALT_UID:-1000}:${BASALT_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
     environment:
+      - "HOME=/tmp"
       - "CUDA_VISIBLE_DEVICES="
       - "TTS_DEVICE=cpu"
       - "OMP_NUM_THREADS=4"
       - "ORT_INTRA_OP_NUM_THREADS=4"
     ports:
-      - "127.0.0.1:18895:18895"
+      - "127.0.0.1:18995:18995"
 
   aux-rerank:
     image: ${AUX_RERANK_IMAGE:-your-cpu-rerank-image:latest}
     pull_policy: never
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${BASALT_UID:-1000}:${BASALT_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
     environment:
+      - "HOME=/tmp"
       - "CUDA_VISIBLE_DEVICES="
       - "RERANK_DEVICE=cpu"
       - "RERANK_THREADS=4"
       - "OMP_NUM_THREADS=4"
     ports:
-      - "127.0.0.1:18896:18896"
+      - "127.0.0.1:18996:18996"

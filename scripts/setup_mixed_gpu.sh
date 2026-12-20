@@ -64,6 +64,17 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+jobs_re='^[1-9][0-9]*$'
+if [ -n "$JOBS" ] && ! [[ "$JOBS" =~ $jobs_re ]]; then
+  echo "[error] --jobs must be a positive integer: $JOBS" >&2
+  exit 2
+fi
+models_re='^[A-Za-z0-9_;,-]+$'
+if ! [[ "$MODELS" =~ $models_re ]]; then
+  echo "[error] --models contains invalid characters: $MODELS" >&2
+  exit 2
+fi
+
 SRC="$ROOT/src"
 BUILD="$ROOT/build-mixed-gpu"
 PATCH="$REPO_DIR/engines/basalt-v0.10/models/muse-glimmer-1.5/patch_basalt_v10_muse_ampere.py"
@@ -97,7 +108,13 @@ step_clone_patch() {
   if [ ! -d "$SRC/.git" ]; then
     git clone "$UPSTREAM_REPO" "$SRC"
   fi
-  git -C "$SRC" checkout "$UPSTREAM_COMMIT"
+  git -C "$SRC" checkout --detach "$UPSTREAM_COMMIT"
+  local actual_head
+  actual_head="$(git -C "$SRC" rev-parse HEAD)"
+  if [ "$actual_head" != "$UPSTREAM_COMMIT" ]; then
+    echo "[error] upstream commit mismatch: expected $UPSTREAM_COMMIT, got $actual_head" >&2
+    exit 1
+  fi
   python3 "$PATCH" --src "$SRC" --check
   python3 "$PATCH" --src "$SRC" --apply
 }
@@ -105,33 +122,30 @@ step_clone_patch() {
 step_build_basalt() {
   echo "=== [build-basalt] Offline CUDA 13 build ($MODELS) ==="
   mkdir -p "$BUILD" "$SRC/bin"
-  local job_expr='$(nproc)'
-  if [ -n "$JOBS" ]; then
-    job_expr="$JOBS"
-  fi
   docker run --rm --network none \
+    --read-only --cap-drop ALL --security-opt no-new-privileges:true \
     -u "$(id -u):$(id -g)" \
     -e HOME=/tmp \
     --tmpfs /tmp:rw,size=2g \
     -v "$SRC:$SRC:rw" \
     -v "$BUILD:$BUILD:rw" \
     "$IMAGE" \
-    bash -lc "set -euo pipefail; \
-      cmake -S '$SRC' -B '$BUILD' \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DBASALT_MODELS='$MODELS' \
-        -DBASALT_PYTHON_ENV=OFF \
-        -DSPLIT_AMPERE=ON \
-        -DPEER_AMPERE=ON \
-        -DBUILD_TESTING=OFF; \
-      cmake --build '$BUILD' -j $job_expr"
+    bash -lc 'set -euo pipefail; src="$1"; bld="$2"; mods="$3"; jobs="$4"; [ -n "$jobs" ] || jobs="$(nproc)"; cmake -S "$src" -B "$bld" -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS="$mods" -DBASALT_PYTHON_ENV=OFF -DSPLIT_AMPERE=ON -DPEER_AMPERE=ON -DBUILD_TESTING=OFF; cmake --build "$bld" -j "$jobs"' \
+    -- "$SRC" "$BUILD" "$MODELS" "$JOBS"
 }
 
 step_verify_cubins() {
   echo "=== [verify-cubins] Checking embedded GPU architectures ==="
   local archs
-  archs="$(docker run --rm --network none -v "$SRC:$SRC:ro" "$IMAGE" \
-    bash -lc "cuobjdump --list-elf '$SRC/bin/basalt' | grep -oE 'sm_[0-9a-z]+' | sort -u")"
+  archs="$(docker run --rm --network none \
+    --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+    -u "$(id -u):$(id -g)" \
+    -e HOME=/tmp \
+    --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+    -v "$SRC:$SRC:ro" \
+    "$IMAGE" \
+    bash -lc 'set -euo pipefail; cuobjdump --list-elf "$1/bin/basalt" | grep -oE "sm_[0-9a-z]+" | sort -u' \
+    -- "$SRC")"
   echo "$archs"
   echo "$archs" | grep -qx "sm_120" || { echo "[error] sm_120 missing from basalt binary" >&2; exit 1; }
   echo "$archs" | grep -qx "sm_86"  || { echo "[error] sm_86 missing from basalt binary" >&2; exit 1; }
@@ -140,12 +154,15 @@ step_verify_cubins() {
 
 step_setup_venv() {
   echo "=== [setup-venv] Preparing Python venv and example configs ==="
-  mkdir -p "$ROOT/configs" "$ROOT/cache/Muse-Glimmer-1.5" "$ROOT/cache/Muse-Glimmer-1.5-workers" "$ROOT/cache/Qwen4-35B-A3B"
+  mkdir -p "$ROOT/venv" "$ROOT/configs" "$ROOT/cache/Muse-Glimmer-1.5" "$ROOT/cache/Muse-Glimmer-1.5-workers" "$ROOT/cache/Qwen4-35B-A3B"
   if [ ! -x "$ROOT/venv/bin/python3" ]; then
     docker run --rm --user "$(id -u):$(id -g)" \
+      --read-only --cap-drop ALL --security-opt no-new-privileges:true \
       -e HOME=/tmp -e PIP_CACHE_DIR=/tmp/pip-cache \
-      -v "$ROOT:$ROOT:rw" -w "$SRC" "$IMAGE" \
-      bash -lc "python3 -m venv '$ROOT/venv' && '$ROOT/venv/bin/pip' install --no-input --upgrade pip && if [ -f '$SRC/requirements.txt' ]; then '$ROOT/venv/bin/pip' install --no-input -r '$SRC/requirements.txt'; fi"
+      --tmpfs /tmp:rw,size=1g \
+      -v "$ROOT/venv:$ROOT/venv:rw" -v "$SRC:$SRC:ro" -w "$SRC" "$IMAGE" \
+      bash -lc 'set -euo pipefail; venv="$1"; src="$2"; python3 -m venv "$venv"; "$venv/bin/pip" install --no-input --upgrade pip; if [ -f "$src/requirements.txt" ]; then "$venv/bin/pip" install --no-input -r "$src/requirements.txt"; fi' \
+      -- "$ROOT/venv" "$SRC"
   fi
   if [ ! -f "$ROOT/configs/muse_glimmer_split.json" ]; then
     cp "$REPO_DIR/engines/basalt-v0.10/models/muse-glimmer-1.5/config.example.json" "$ROOT/configs/muse_glimmer_split.json"
