@@ -8,9 +8,9 @@ Mixed-architecture multi-GPU patches, CUDA/PTX fallback kernels, VRAM tuning gui
 
 ## Reference Dual-GPU Rig (RTX 5070 12GB + RTX 3060 12GB)
 
-**Front View (Top: RTX 5070 12GB / Bottom: RTX 3060 12GB)**
+**Close-Up & Dual-GPU Support Bracket**
 
-![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig front view](assets/rig-5070-3060-front.jpg)
+![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig angled close-up](assets/rig-5070-3060-angle.jpg)
 
 *All photos are re-encoded pixel-only with EXIF, GPS, XMP, and camera metadata stripped and verified by the sanitization scanner.*
 
