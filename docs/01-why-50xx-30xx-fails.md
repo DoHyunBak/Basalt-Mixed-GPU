@@ -1,5 +1,7 @@
 # 01. Why Mixing RTX 50xx (`sm_120`) and RTX 30xx (`sm_86`) Fails in `basalt v0.10.0`
 
+**Languages:** English | [한국어](ko/01-why-50xx-30xx-fails.md) | [日本語](ja/01-why-50xx-30xx-fails.md)
+
 When splitting Muse Glimmer 1.5 30B NVFP4 across a Blackwell main card (`sm_120`, e.g. RTX 5070) and an Ampere secondary card (`sm_86`, e.g. RTX 3060), seven distinct failures occur in sequence. This document captures each root cause and the exact fix applied by `patch_basalt_v10_muse_ampere.py`.
 
 ## 1. `sm_120`-Only TMA Instructions in `attn_prompt.cu`

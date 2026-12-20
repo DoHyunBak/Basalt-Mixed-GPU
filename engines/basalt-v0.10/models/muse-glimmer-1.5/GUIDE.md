@@ -1,5 +1,7 @@
 # Muse Glimmer 1.5 Guide (`basalt v0.10.0`, `sm_120 + sm_86`)
 
+**Languages:** English | [한국어](GUIDE.ko.md) | [日本語](GUIDE.ja.md)
+
 Reproducible build, verification, benchmark, and serving steps for `Muse-Glimmer-1.5-30B-NVFP4.basalt` on a Blackwell + Ampere dual-GPU setup (tested on **RTX 5070 12GB + RTX 3060 12GB**, Ubuntu 26.04, CUDA 13.0).
 
 ## 1. Pin Your GPUs by UUID

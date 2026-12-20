@@ -1,14 +1,14 @@
 # Basalt-Mixed-GPU
 
-`basalt`에서 **Blackwell(`sm_120`) + Ampere(`sm_86`)** 혼합 아키텍처 듀얼 GPU(검증 환경: **RTX 5070 12GB + RTX 3060 12GB**)로 최신 FP4/BF16 모델을 구동하기 위한 패치 생성기, CUDA/PTX 보조 커널, 11GB 극한 VRAM 튜닝 가이드 및 벤치마크 모음입니다.
+**언어:** [English](README.md) | 한국어 | [일본어 (JA)](README.ja.md)
 
-영문 메인 문서: [README.md](README.md)
+`basalt`에서 **Blackwell(`sm_120`) + Ampere(`sm_86`)** 혼합 아키텍처 듀얼 GPU(검증 환경: **RTX 5070 12GB + RTX 3060 12GB**)로 최신 FP4/BF16 모델을 구동하기 위한 패치 생성기, CUDA/PTX 보조 커널, 11GB 극한 VRAM 튜닝 가이드 및 벤치마크 모음입니다.
 
 ## 이 저장소가 해결하는 문제
 
 원본 `basalt v0.10.0`은 Blackwell(`sm_120`) 전용 TMA(`cp.async.bulk.tensor`)와 FP4 텐서 코어를 전제로 동작합니다. 여기에 Ampere(`sm_86`, 예: RTX 3060 12GB) 카드를 `--gpu-mode split`으로 묶으면 아키텍처 거부, CMake 컴파일 플래그 누락, occupancy 조회 장치 불일치, DFlash-2 탭 이벤트 미생성, `sm_120` 전용 커널 크래시가 연쇄적으로 발생합니다.
 
-이 저장소는 **원본 소스나 모델 바이너리를 재배포하지 않고**, 결정론적·멱등성 패치 스크립트와 독립 Ampere 커널, 설정 예시, 문서 및 벤치마크 도구만 제공합니다.
+이 저장소는 원본 소스나 모델 바이너리를 재배포하지 않고, 결정론적 패치 스크립트와 독립 Ampere 커널, 설정 예시, 문서 및 벤치마크 도구만 제공합니다.
 
 ## 분할 구조
 
@@ -62,11 +62,11 @@
 
 ## 저장소 구성
 
-- `docs/01-why-50xx-30xx-fails.md` - 혼합 아키텍처 분할 실패 원인 7가지와 해결책
-- `docs/02-ampere-bf16-mma.md` - 레지스터 스필 분석과 Ampere BF16 `m16n8k16` MMA 설계
-- `docs/03-vram-11g-tuning.md` - 듀얼 12GB VRAM 산정식, `kv-pool=full`, 비전 예약, `768K` 튜닝
+- [docs/ko/01-why-50xx-30xx-fails.md](docs/ko/01-why-50xx-30xx-fails.md) - 혼합 아키텍처 분할 실패 원인 7가지와 해결책
+- [docs/ko/02-ampere-bf16-mma.md](docs/ko/02-ampere-bf16-mma.md) - 레지스터 스필 분석과 Ampere BF16 `m16n8k16` MMA 설계
+- [docs/ko/03-vram-11g-tuning.md](docs/ko/03-vram-11g-tuning.md) - 듀얼 12GB VRAM 산정식, `kv-pool=full`, 비전 예약, `768K` 튜닝
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - 원본 저장소, 태그, 커밋, CUDA 버전 고정 정보
-- `engines/basalt-v0.10/models/muse-glimmer-1.5/` - 패치 스크립트, 단위 테스트, 예시 설정, 상세 가이드, 벤치마크
+- `engines/basalt-v0.10/models/muse-glimmer-1.5/` - 패치 스크립트, 단위 테스트, 예시 설정, [GUIDE.ko.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ko.md), 벤치마크
 - `benchmarks/stream_bench.py` - OpenAI 호환 SSE 스트리밍 벤치마크 도구
 - `scripts/audit_public_sanitization.py` - 공개 푸시 전 민감정보 누출 차단 스캐너
 
@@ -88,7 +88,7 @@
    python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --check
    python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --apply
    ```
-4. CUDA 13 컨테이너에서 `-DSPLIT_AMPERE=ON -DPEER_AMPERE=ON` 옵션으로 오프라인 빌드합니다. 상세 명령은 [GUIDE.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md)를 참고하세요.
+4. CUDA 13 컨테이너에서 `-DSPLIT_AMPERE=ON -DPEER_AMPERE=ON` 옵션으로 오프라인 빌드합니다. 상세 명령은 [GUIDE.ko.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ko.md)를 참고하세요.
 5. `basalt-bench`, `basalt serve`, 또는 `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990`으로 성능을 측정합니다.
 
 ## 라이선스 및 출처

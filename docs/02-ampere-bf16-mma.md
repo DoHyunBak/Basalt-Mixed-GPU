@@ -1,5 +1,7 @@
 # 02. Ampere BF16 Tensor Core MMA Kernel (`ampere_split.cu`)
 
+**Languages:** English | [한국어](ko/02-ampere-bf16-mma.md) | [日本語](ja/02-ampere-bf16-mma.md)
+
 On the secondary Ampere card (`sm_86`), every transformer layer (layers 19-51 at 512K+ with DFlash-2) runs NVFP4 weights against BF16 activations. A naive scalar fallback works functionally, but becomes a severe bottleneck during DFlash-2 speculative verification windows (`T=16`).
 
 ## Why the Naive Scalar FMA Fallback Was Slow

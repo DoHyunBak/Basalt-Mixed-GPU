@@ -1,5 +1,7 @@
 # 03. Pushing Dual 12GB GPUs to ~11 GiB Safely
 
+**Languages:** English | [한국어](ko/03-vram-11g-tuning.md) | [日本語](ja/03-vram-11g-tuning.md)
+
 Both RTX 5070 (`12,227 MiB`) and RTX 3060 (`12,288 MiB`) sit around 12 GiB per card (`~24.5 GiB` total). This guide explains how `basalt v0.10.0` budgets VRAM in `--gpu-mode split` and how to reach **768K context (`786,432`)** with `kv-pool=full` without OOM.
 
 ## Why Host RAM Stays Free (vs Large MoE Models)

@@ -2,7 +2,7 @@
 
 Mixed-architecture multi-GPU patches, CUDA/PTX fallback kernels, VRAM tuning guides, and reproducible benchmarks for running modern FP4/BF16 models across **Blackwell (`sm_120`) + Ampere (`sm_86`)** GPUs on `basalt` (tested on **RTX 5070 12GB + RTX 3060 12GB**).
 
-Korean guide: [README.ko.md](README.ko.md)
+**Languages:** English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
 ## Why This Repo Exists
 

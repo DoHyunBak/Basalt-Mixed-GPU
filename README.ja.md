@@ -1,0 +1,96 @@
+# Basalt-Mixed-GPU
+
+**言語:** [English](README.md) | [한국어](README.ko.md) | 日本語
+
+`basalt` で **Blackwell (`sm_120`) + Ampere (`sm_86`)** の混在デュアル GPU 環境（検証構成: **RTX 5070 12GB + RTX 3060 12GB**）を用いて FP4/BF16 モデルを実行するためのパッチ生成スクリプト、CUDA/PTX フォールバックカーネル、11GB 限界 VRAM チューニングガイド、および再現可能なベンチマーク集です。
+
+## このリポジトリが解決する課題
+
+元の `basalt v0.10.0` は Blackwell (`sm_120`) 専用の TMA (`cp.async.bulk.tensor`) と FP4 Tensor Core を前提としています。ここに Ampere (`sm_86`、例: RTX 3060 12GB) を `--gpu-mode split` で組み合わせると、アーキテクチャ拒否、CMake コンパイルフラグ漏れ、occupancy 取得デバイスの不一致、DFlash-2 タップイベント未作成、`sm_120` 専用カーネルのクラッシュが連鎖して発生します。
+
+本リポジトリは上流ソースコードやモデルバイナリを再配布せず、決定論的かつ冪等なパッチスクリプト、独立した Ampere カーネル、設定テンプレート、ドキュメント、ベンチマークツールのみを提供します。
+
+## 分割アーキテクチャ
+
+```text
+カード 0: Blackwell (sm_120、例: RTX 5070 12GB)
+  - 埋め込み層、最終正規化、LM ヘッド
+  - DFlash-2 投機的ドラフター (5層、ブロックサイズ 16)
+  - 動的ビジョン予約領域
+  - レイヤー 0-18: ネイティブ Blackwell FP4 + TMA プリフィルアテンション
+        |
+        |  PCIe 境界アクティベーションおよび l0_attn_norm_ コピー
+        v
+カード 1: Ampere (sm_86、例: RTX 3060 12GB)
+  - レイヤー 19-51:
+      * T == 1 デコード: バリアフリー結合 uint4 NVFP4-planes x BF16 GEMV
+      * T >= 2 検証: BF16 Tensor Core mma.sync.aligned.m16n8k16 (4ワープ、64行/ブロック)
+      * プリフィル: NVFP4 -> BF16 タイル cuBLAS + 非TMA FP16 FlashAttention-2
+```
+
+## 検証済み測定結果 (RTX 5070 12GB + RTX 3060 12GB)
+
+固定コミット `basalt v0.10.0` (`a4cfc94f79`)、`Muse-Glimmer-1.5-30B-NVFP4.basalt`、CUDA 13.0、`--gpu-mode split`、`--kv nvfp4` での実測値です。
+
+### カーネル最適化の比較 (512K コンテキスト)
+
+| 項目 | 単純スカラー FMA | BF16 MMA + T=1 GEMV | 改善倍率 |
+| --- | ---: | ---: | ---: |
+| DFlash-2 検証 (`T=16`) | 984.42 ms / ウィンドウ | 85.82 ms / ウィンドウ | 11.5倍 |
+| `T=1` デコード (`--spec 0`) | 13.6 tok/s | 26.8 tok/s | 2.0倍 |
+| グリーディ一致 (`--spec 0` 対 `--spec 16`) | - | 16 / 16 完全一致 | 検証済み |
+
+### `basalt-bench` 結果 (512K、`--kv nvfp4`、起動完了 6秒)
+
+| テスト | スループット (t/s) | ドラフト採択率 (%) | 平均ドラフト長 |
+| --- | ---: | ---: | ---: |
+| `pp4096` | 828 | - | - |
+| `pp16384` | 827 | - | - |
+| `pp65536` | 686 | - | - |
+| `tg conv` | 32 | 12.9 | 14.84 |
+| `tg struct` | 158 | 95.0 | 14.89 |
+| `tg prose` | 23 | 7.9 | 14.90 |
+
+### デュアル 12GB 限界チューニング (768K、`kv-pool=full`、`vram-reserve-mib=256`、`vision=dynamic`)
+
+| カード | アイドル VRAM | ピーク VRAM (15,773トークン プリフィル) | アイドル空き容量 |
+| --- | ---: | ---: | ---: |
+| RTX 5070 (12,227 MiB) | 10,632 MiB | 10,638 MiB (+6 MiB) | 1,143 MiB |
+| RTX 3060 (12,288 MiB) | 10,957 MiB | 10,973 MiB (+16 MiB) | 955 MiB |
+
+詳細データと `basalt serve` 実推論ログ: [rtx5070-12g_rtx3060-12g.md](engines/basalt-v0.10/models/muse-glimmer-1.5/benchmarks/rtx5070-12g_rtx3060-12g.md)
+
+## リポジトリ構成
+
+- [docs/ja/01-why-50xx-30xx-fails.md](docs/ja/01-why-50xx-30xx-fails.md) - 混在構成で分割が失敗する 7つの原因と修正内容
+- [docs/ja/02-ampere-bf16-mma.md](docs/ja/02-ampere-bf16-mma.md) - レジスタスピル解析と Ampere BF16 `m16n8k16` MMA 設計
+- [docs/ja/03-vram-11g-tuning.md](docs/ja/03-vram-11g-tuning.md) - デュアル 12GB VRAM 配分、`kv-pool=full`、ビジョン予約、`768K` チューニング
+- `engines/basalt-v0.10/UPSTREAM_PIN.json` - 上流リポジトリ、タグ、コミット、CUDA バージョン固定情報
+- `engines/basalt-v0.10/models/muse-glimmer-1.5/` - パッチスクリプト、単体テスト、設定例、[GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md)、ベンチマーク結果
+- `benchmarks/stream_bench.py` - OpenAI 互換 SSE ストリーミングベンチマークツール
+- `scripts/audit_public_sanitization.py` - 公開プッシュ前の機密情報漏えい検査スキャナ
+
+## クイックスタート (5ステップ)
+
+1. シェルに GPU UUID 環境変数を設定します（数値インデックスの固定は避けてください）。
+   ```bash
+   export GPU_BLACKWELL="GPU-your-blackwell-uuid"
+   export GPU_AMPERE="GPU-your-ampere-uuid"
+   ```
+2. 固定コミットで上流 `basalt` をクローンします。
+   ```bash
+   git clone https://github.com/jesdga/basalt.git "$HOME/basalt-v0.10/src"
+   git -C "$HOME/basalt-v0.10/src" checkout a4cfc94f798402d9895a55a68fdd3fafcc6ec429
+   ```
+3. パッチのアンカーを事前チェックし、冪等適用します。
+   ```bash
+   PATCH="engines/basalt-v0.10/models/muse-glimmer-1.5/patch_basalt_v10_muse_ampere.py"
+   python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --check
+   python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --apply
+   ```
+4. CUDA 13 コンテナ内で `-DSPLIT_AMPERE=ON -DPEER_AMPERE=ON` を指定してオフラインビルドします。完全な手順は [GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md) を参照してください。
+5. `basalt-bench`、`basalt serve`、または `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990` で性能を測定します。
+
+## ライセンスと著作権表記
+
+本リポジトリは [MIT ライセンス](LICENSE) で公開されています。上流 `basalt` (MIT) およびモデル配布元の表記は [NOTICE.md](NOTICE.md) を確認してください。

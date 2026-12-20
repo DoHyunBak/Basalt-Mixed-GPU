@@ -5,7 +5,7 @@
 
 Scans text files for generic privacy/secret leaks (private/Tailscale IPv4, ts.net domains,
 NVIDIA GPU UUIDs, real OS user home directories, MAC addresses, non-example emails,
-common token/key prefixes, and Hanja characters in `*.ko.md` files).
+common token/key prefixes, and Hanja characters in `*.ko.md` / `*/ko/*.md` Korean docs).
 
 Extra repository-specific deny terms can be passed via repeatable `--extra-deny`.
 """
@@ -108,7 +108,7 @@ def scan_root(root: Path, *, extra_deny: tuple[str, ...] = ()) -> tuple[int, lis
 
         files_scanned += 1
         rel = path.relative_to(root).as_posix()
-        is_ko_md = rel.lower().endswith(".ko.md")
+        is_ko_md = rel.lower().endswith(".ko.md") or "/ko/" in f"/{rel.lower()}"
 
         for line_no, line in enumerate(text.splitlines(), start=1):
             for rule_name, rx in _GENERIC_RULES:
