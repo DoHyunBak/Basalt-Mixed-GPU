@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
+# Contains short verbatim patch anchors from jesdga/basalt (MIT, Copyright (c) 2026 Jesús Gulfo). See NOTICE.md.
 """Deterministic, idempotent patcher for Basalt v0.10.0 Muse Glimmer 1.5 mixed-arch split.
 
 Enables Blackwell (sm_120, e.g. RTX 5070, card 0: native FP4, embedding, head, DFlash-2, dynamic vision)
@@ -23,6 +26,8 @@ MARKER = "basalt-mixed-gpu split_ampere"
 
 AMPERE_SPLIT_HPP = r"""// src/models/museglimmer/kernels/ampere_split.hpp - Ampere (sm_86) secondary-card fallback kernels for Muse Glimmer split.
 // basalt-mixed-gpu split_ampere
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
 #pragma once
 
 #include "basalt/kernels/window_gemm.hpp"
@@ -69,6 +74,8 @@ void amp_attn_prompt(const AttnPrompt& p, int rows, void* stream);
 
 AMPERE_SPLIT_CU = r"""// src/models/museglimmer/kernels/ampere_split.cu - Ampere (sm_86) secondary-card kernels for Muse Glimmer split.
 // basalt-mixed-gpu split_ampere
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
 #include "ampere_split.hpp"
 #include "kv_fp4.cuh"
 

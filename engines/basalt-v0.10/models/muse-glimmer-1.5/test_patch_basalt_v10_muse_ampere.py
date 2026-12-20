@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
+# Contains short mock patch anchors derived from jesdga/basalt (MIT, Copyright (c) 2026 Jesús Gulfo). See NOTICE.md.
 """Unit tests for patch_basalt_v10_muse_ampere.py."""
 
 from __future__ import annotations

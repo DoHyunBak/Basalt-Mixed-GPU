@@ -1,4 +1,4 @@
-# basalt-mixed-gpu
+# Basalt-Mixed-GPU
 
 `basalt`에서 **Blackwell(`sm_120`) + Ampere(`sm_86`)** 혼합 아키텍처 듀얼 GPU(검증 환경: **RTX 5070 12GB + RTX 3060 12GB**)로 최신 FP4/BF16 모델을 구동하기 위한 패치 생성기, CUDA/PTX 보조 커널, 11GB 극한 VRAM 튜닝 가이드 및 벤치마크 모음입니다.
 

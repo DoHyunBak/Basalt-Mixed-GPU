@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
 """Reusable pre-push sanitization gate for public repositories.
 
 Scans text files for generic privacy/secret leaks (private/Tailscale IPv4, ts.net domains,

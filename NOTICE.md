@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This repository (`basalt-mixed-gpu`) contains standalone patch generators, custom Ampere fallback CUDA/PTX kernels, configuration templates, documentation, and benchmark scripts. It does **not** redistribute upstream `basalt` source trees, compiled binaries, or model weights.
+This repository (`Basalt-Mixed-GPU`) contains standalone patch generators, custom Ampere fallback CUDA/PTX kernels, configuration templates, documentation, and benchmark scripts. It does **not** redistribute upstream `basalt` source trees, compiled binaries, or model weights.
 
 ## Upstream Engine
 
@@ -9,6 +9,7 @@ This repository (`basalt-mixed-gpu`) contains standalone patch generators, custo
 - **Pinned Tag:** `v0.10.0`
 - **Pinned Commit:** `a4cfc94f798402d9895a55a68fdd3fafcc6ec429`
 - **License:** MIT License (`Copyright (c) 2026 Jesús Gulfo`)
+- `patch_basalt_v10_muse_ampere.py` and `test_patch_basalt_v10_muse_ampere.py` contain short verbatim anchor snippets from `jesdga/basalt` strictly for deterministic patching and unit-testing under the MIT License below.
 - Users clone upstream `basalt` directly and apply the patch script locally. If you redistribute patched binaries or derived source files based on upstream `basalt`, retain the upstream MIT copyright and permission notice below.
 
 ```text
@@ -39,4 +40,13 @@ SOFTWARE.
 
 - **Model:** Meta Muse Glimmer 1.5 30B (Apache-2.0)
 - **Basalt Pack:** `jesdga/Muse-Glimmer-1.5-Basalt` (https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt)
-- Model weights are downloaded separately from their official distributors and remain governed by their respective licenses.
+- No model weights, tokenizers, or Meta source code are redistributed here. Model weights are downloaded separately from their official distributors and remain governed by their respective licenses.
+
+## CUDA / Container Toolchains
+
+- `ampere_split.hpp` and `ampere_split.cu` are original clean-room implementations using public CUDA, PTX, and cuBLAS APIs.
+- No NVIDIA binaries, runtime libraries (such as `libcublasLt.so.13`), SDK headers, or container images are redistributed in this repository.
+
+## Trademarks & Non-Affiliation
+
+NVIDIA, GeForce, RTX, CUDA, cuBLAS, Blackwell, Ampere, Meta, and Muse Glimmer are trademarks or registered trademarks of their respective owners. `Basalt-Mixed-GPU` is an independent community project and is not affiliated with, sponsored by, or endorsed by NVIDIA, Meta, or the upstream `basalt` authors.

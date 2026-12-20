@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
 """OpenAI-compatible SSE streaming benchmark for mixed-GPU LLM servers.
 
 Measures TTFT, wall time, prefill throughput, decode throughput, warm KV-cache
