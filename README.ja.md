@@ -4,6 +4,14 @@
 
 `basalt` で **Blackwell (`sm_120`) + Ampere (`sm_86`)** の混在デュアル GPU 環境（検証構成: **RTX 5070 12GB + RTX 3060 12GB**）を用いて FP4/BF16 モデルを実行するためのパッチ生成スクリプト、CUDA/PTX フォールバックカーネル、11GB 限界 VRAM チューニングガイド、および再現可能なベンチマーク集です。
 
+## 実機テスト構成 (RTX 5070 12GB + RTX 3060 12GB)
+
+**側面クローズアップとデュアル GPU サポート**
+
+![RTX 5070 12GB + RTX 3060 12GB 側面写真](assets/rig-5070-3060-angle.jpg)
+
+*公開前にすべての写真の EXIF・GPS・カメラメタデータを完全削除し、監査スキャナで検証済みです。*
+
 ## このリポジトリが解決する課題
 
 元の `basalt v0.10.0` は Blackwell (`sm_120`) 専用の TMA (`cp.async.bulk.tensor`) と FP4 Tensor Core を前提としています。ここに Ampere (`sm_86`、例: RTX 3060 12GB) を `--gpu-mode split` で組み合わせると、アーキテクチャ拒否、CMake コンパイルフラグ漏れ、occupancy 取得デバイスの不一致、DFlash-2 タップイベント未作成、`sm_120` 専用カーネルのクラッシュが連鎖して発生します。

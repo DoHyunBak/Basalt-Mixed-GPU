@@ -4,6 +4,14 @@
 
 `basalt`에서 **Blackwell(`sm_120`) + Ampere(`sm_86`)** 혼합 아키텍처 듀얼 GPU(검증 환경: **RTX 5070 12GB + RTX 3060 12GB**)로 최신 FP4/BF16 모델을 구동하기 위한 패치 생성기, CUDA/PTX 보조 커널, 11GB 극한 VRAM 튜닝 가이드 및 벤치마크 모음입니다.
 
+## 실물 테스트 시스템 (RTX 5070 12GB + RTX 3060 12GB)
+
+**측면 근접 및 듀얼 GPU 지지대**
+
+![RTX 5070 12GB + RTX 3060 12GB 측면 근접 사진](assets/rig-5070-3060-angle.jpg)
+
+*공개 전 모든 사진의 EXIF·GPS·카메라 메타데이터를 완전히 제거하고 감사 스캐너로 검증했습니다.*
+
 ## 이 저장소가 해결하는 문제
 
 원본 `basalt v0.10.0`은 Blackwell(`sm_120`) 전용 TMA(`cp.async.bulk.tensor`)와 FP4 텐서 코어를 전제로 동작합니다. 여기에 Ampere(`sm_86`, 예: RTX 3060 12GB) 카드를 `--gpu-mode split`으로 묶으면 아키텍처 거부, CMake 컴파일 플래그 누락, occupancy 조회 장치 불일치, DFlash-2 탭 이벤트 미생성, `sm_120` 전용 커널 크래시가 연쇄적으로 발생합니다.

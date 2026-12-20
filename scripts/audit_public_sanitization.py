@@ -20,11 +20,72 @@ import subprocess
 import sys
 
 _SKIP_DIRS = {".git", "__pycache__", ".venv", "venv", ".pytest_cache"}
+_IMAGE_METADATA_SUFFIXES = {".jpg", ".jpeg", ".png"}
+_PNG_SIG = b"\x89PNG\r\n\x1a\n"
+_PNG_META_CHUNKS = {b"eXIf", b"tEXt", b"iTXt", b"zTXt"}
 _BINARY_SUFFIXES = {
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".bmp",
     ".basalt", ".gguf", ".safetensors", ".bin", ".so", ".dll",
     ".exe", ".pyc", ".zip", ".gz", ".tar", ".sqlite3", ".db",
 }
+
+
+def _scan_image_metadata(rel: str, path: Path) -> list[Finding]:
+    """Detect embedded EXIF/GPS/XMP/IPTC/comment metadata inside JPEG and PNG files."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return []
+
+    found: list[str] = []
+
+    def _add(rule: str) -> None:
+        if rule not in found:
+            found.append(rule)
+
+    ext = path.suffix.lower()
+    if ext in (".jpg", ".jpeg") and data.startswith(b"\xff\xd8"):
+        idx = 2
+        n = len(data)
+        while idx < n:
+            if data[idx] != 0xFF:
+                break
+            while idx < n and data[idx] == 0xFF:
+                idx += 1
+            if idx >= n:
+                break
+            marker = data[idx]
+            idx += 1
+            if marker in (0xDA, 0xD9):
+                break
+            if marker in (0x00, 0x01) or 0xD0 <= marker <= 0xD7:
+                continue
+            if idx + 2 > n:
+                break
+            seg_len = int.from_bytes(data[idx : idx + 2], "big")
+            if seg_len < 2 or idx + seg_len > n:
+                break
+            if marker == 0xE1:
+                _add("image_metadata_app1_exif_xmp")
+            elif marker == 0xED:
+                _add("image_metadata_app13_iptc")
+            elif marker == 0xFE:
+                _add("image_metadata_jpeg_comment")
+            idx += seg_len
+    elif ext == ".png" and data.startswith(_PNG_SIG):
+        idx = 8
+        n = len(data)
+        while idx + 8 <= n:
+            length = int.from_bytes(data[idx : idx + 4], "big")
+            chunk_type = data[idx + 4 : idx + 8]
+            if chunk_type in _PNG_META_CHUNKS:
+                _add("image_metadata_png_text_or_exif")
+            next_idx = idx + 12 + length
+            if next_idx > n or chunk_type == b"IEND":
+                break
+            idx = next_idx
+
+    return [Finding(rel, 0, rule) for rule in found]
 
 
 @dataclass(frozen=True)
@@ -215,6 +276,10 @@ def scan_root(root: Path, *, extra_deny: tuple[str, ...] = ()) -> tuple[int, lis
         rel = path.relative_to(root).as_posix()
         if _is_forbidden_filename(path.name):
             findings.append(Finding(rel, 0, "forbidden_secret_filename"))
+        if path.suffix.lower() in _IMAGE_METADATA_SUFFIXES:
+            files_scanned += 1
+            findings.extend(_scan_image_metadata(rel, path))
+            continue
         if path.suffix.lower() in _BINARY_SUFFIXES:
             continue
         try:

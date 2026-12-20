@@ -4,6 +4,14 @@ Mixed-architecture multi-GPU patches, CUDA/PTX fallback kernels, VRAM tuning gui
 
 **Languages:** English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
+## Reference Dual-GPU Rig (RTX 5070 12GB + RTX 3060 12GB)
+
+**Close-Up & Dual-GPU Support Bracket**
+
+![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig angled close-up](assets/rig-5070-3060-angle.jpg)
+
+*All photos are re-encoded pixel-only with EXIF, GPS, XMP, and camera metadata stripped and verified by the sanitization scanner.*
+
 ## Why This Repo Exists
 
 Upstream `basalt v0.10.0` runs Muse Glimmer 1.5 30B NVFP4 at native speed on Blackwell (`sm_120`), using TMA (`cp.async.bulk.tensor`) and FP4 Tensor Cores. Adding an Ampere card (`sm_86`, such as an RTX 3060 12GB) in `--gpu-mode split` fails at multiple layers: architecture gating, CMake per-file compile flags, occupancy queries, DFlash-2 tap event initialization, and `sm_120`-only kernels.
