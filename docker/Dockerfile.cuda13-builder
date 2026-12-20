@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Basalt-Mixed-GPU)
+ARG CUDA_BASE_IMAGE=nvidia/cuda:13.0.3-devel-ubuntu24.04
+FROM ${CUDA_BASE_IMAGE}
+
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    cmake ninja-build g++ git ca-certificates python3 python3-venv python3-pip && \
+    rm -rf /var/lib/apt/lists/*

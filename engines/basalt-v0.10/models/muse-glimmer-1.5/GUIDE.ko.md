@@ -35,11 +35,13 @@ python3 "$PATCH" --src "$SRC" --apply
 
 ## 4. 오프라인 CUDA 13 빌드 (`--network none`)
 
-CMake와 Ninja/Make가 설치된 CUDA 13.0 개발 컨테이너 이미지를 사용합니다 (`your-cuda13-builder:latest`를 로컬 빌더 이미지 태그로 교체하세요).
+저장소에 포함된 CUDA 13.0.3 Dockerfile로 재현 가능한 빌더 이미지를 만듭니다 (`bash scripts/setup_mixed_gpu.sh all`을 실행하면 2~4단계와 venv·설정 준비가 한 번에 끝납니다).
 
 ```bash
+BUILDER="basalt-mixed-gpu:cuda13-py312"
+docker build -t "$BUILDER" -f docker/Dockerfile.cuda13-builder docker
+
 BUILD="$HOME/basalt-v0.10/build-muse-ampere"
-BUILDER="your-cuda13-builder:latest"
 mkdir -p "$BUILD" "$SRC/bin"
 
 docker run --rm --network none \
@@ -52,7 +54,7 @@ docker run --rm --network none \
   bash -lc "set -euo pipefail; \
     cmake -S '$SRC' -B '$BUILD' \
       -DCMAKE_BUILD_TYPE=Release \
-      -DBASALT_MODELS=museglimmer \
+      -DBASALT_MODELS='museglimmer;qwen4exp' \
       -DBASALT_PYTHON_ENV=OFF \
       -DSPLIT_AMPERE=ON \
       -DPEER_AMPERE=ON \
@@ -94,36 +96,15 @@ docker run --rm --network none \
     -- --gpu 0,1 --gpu-mode split --max-context 524288 --kv nvfp4
 ```
 
-## 6. 예시 v2 설정으로 서빙하기
+## 6. 보안 하드닝 Docker Compose로 서빙하기
 
-[config.example.json](config.example.json)을 복사해 컨테이너 마운트 경로에 맞게 `model`과 `conversation-cache-dir`을 수정한 뒤 기동합니다.
+`docker/.env.example`을 `docker/.env`로 복사(`GPU_BLACKWELL`, `GPU_AMPERE`, `BASALT_ROOT` 입력)하고 [config.example.json](config.example.json)을 `$BASALT_ROOT/configs/muse_glimmer_split.json`에 둔 뒤 기동합니다.
 
-```yaml
-services:
-  basalt-llm:
-    image: your-cuda13-builder:latest
-    command:
-      - /opt/basalt/bin/basalt
-      - serve
-      - --config
-      - /configs/basalt_muse_v10.json
-    environment:
-      CUDA_DEVICE_ORDER: PCI_BUS_ID
-      CUDA_VISIBLE_DEVICES: "${GPU_BLACKWELL},${GPU_AMPERE}"
-      LD_LIBRARY_PATH: /usr/local/cuda/lib64
-      HF_HUB_OFFLINE: "1"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ["${GPU_BLACKWELL}", "${GPU_AMPERE}"]
-              capabilities: [gpu]
-    tmpfs:
-      - /tmp:rw,size=8g
-    ports:
-      - "127.0.0.1:18990:18990"
+```bash
+docker compose --env-file docker/.env -f docker/compose.muse-glimmer-split.yml up -d
 ```
+
+5슬롯 `Qwen4-35B-A3B` PEER 구성은 `configs/qwen4_peer_5slot.json`과 `docker/compose.qwen4-peer.yml`을 사용하세요.
 
 ## 7. SSE 스트리밍 엔드포인트 벤치마크
 

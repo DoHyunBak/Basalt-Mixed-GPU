@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "alias": "Qwen4-35B-A3B",
+      "model": "/models/Qwen4-35B-A3B-NVFP4.basalt",
+      "gpu": "0,1",
+      "gpu-mode": "peer",
+      "kv": "int8",
+      "max-context": 524288,
+      "vision": "dynamic",
+      "script-filter": "auto",
+      "conversation-cache-dir": "/cache/Qwen4-35B-A3B"
+    }
+  ],
+  "engine": {
+    "ple-io": "direct",
+    "resident-experts": true,
+    "vram-reserve-mib": 384,
+    "peer-reserve-mib": 2048,
+    "ram-reserve-mib": 6144,
+    "stall-seconds": 180
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 18990,
+    "parallel": 5,
+    "totals-file": "none",
+    "health-loading": "503",
+    "max-loaded-models": 1
+  }
+}

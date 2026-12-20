@@ -35,11 +35,13 @@ Original modified files are backed up automatically to `$HOME/basalt-v0.10/patch
 
 ## 4. Offline CUDA 13 Build (`--network none`)
 
-Use a CUDA 13.0 developer container image with CMake and Ninja/Make installed (replace `your-cuda13-builder:latest` with your local builder image tag):
+Build the reproducible CUDA 13.0.3 image included in this repository (or run `bash scripts/setup_mixed_gpu.sh all` to automate steps 2-4 and venv/config setup):
 
 ```bash
+BUILDER="basalt-mixed-gpu:cuda13-py312"
+docker build -t "$BUILDER" -f docker/Dockerfile.cuda13-builder docker
+
 BUILD="$HOME/basalt-v0.10/build-muse-ampere"
-BUILDER="your-cuda13-builder:latest"
 mkdir -p "$BUILD" "$SRC/bin"
 
 docker run --rm --network none \
@@ -52,7 +54,7 @@ docker run --rm --network none \
   bash -lc "set -euo pipefail; \
     cmake -S '$SRC' -B '$BUILD' \
       -DCMAKE_BUILD_TYPE=Release \
-      -DBASALT_MODELS=museglimmer \
+      -DBASALT_MODELS='museglimmer;qwen4exp' \
       -DBASALT_PYTHON_ENV=OFF \
       -DSPLIT_AMPERE=ON \
       -DPEER_AMPERE=ON \
@@ -94,36 +96,15 @@ docker run --rm --network none \
     -- --gpu 0,1 --gpu-mode split --max-context 524288 --kv nvfp4
 ```
 
-## 6. Serve With the Example v2 Config
+## 6. Serve With the Hardened Docker Compose Stack
 
-Copy [config.example.json](config.example.json), update `model` and `conversation-cache-dir` paths to match your container mounts, and launch:
+Copy `docker/.env.example` to `docker/.env` (set `GPU_BLACKWELL`, `GPU_AMPERE`, and `BASALT_ROOT`), place [config.example.json](config.example.json) at `$BASALT_ROOT/configs/muse_glimmer_split.json`, and launch:
 
-```yaml
-services:
-  basalt-llm:
-    image: your-cuda13-builder:latest
-    command:
-      - /opt/basalt/bin/basalt
-      - serve
-      - --config
-      - /configs/basalt_muse_v10.json
-    environment:
-      CUDA_DEVICE_ORDER: PCI_BUS_ID
-      CUDA_VISIBLE_DEVICES: "${GPU_BLACKWELL},${GPU_AMPERE}"
-      LD_LIBRARY_PATH: /usr/local/cuda/lib64
-      HF_HUB_OFFLINE: "1"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ["${GPU_BLACKWELL}", "${GPU_AMPERE}"]
-              capabilities: [gpu]
-    tmpfs:
-      - /tmp:rw,size=8g
-    ports:
-      - "127.0.0.1:18990:18990"
+```bash
+docker compose --env-file docker/.env -f docker/compose.muse-glimmer-split.yml up -d
 ```
+
+For the 5-slot `Qwen4-35B-A3B` PEER stack, use `docker/compose.qwen4-peer.yml` with `configs/qwen4_peer_5slot.json`.
 
 ## 7. Run the Streaming Endpoint Benchmark
 

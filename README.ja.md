@@ -58,38 +58,49 @@
 | RTX 5070 (12,227 MiB) | 10,632 MiB | 10,638 MiB (+6 MiB) | 1,143 MiB |
 | RTX 3060 (12,288 MiB) | 10,957 MiB | 10,973 MiB (+16 MiB) | 955 MiB |
 
-詳細データと `basalt serve` 実推論ログ: [rtx5070-12g_rtx3060-12g.md](engines/basalt-v0.10/models/muse-glimmer-1.5/benchmarks/rtx5070-12g_rtx3060-12g.md)
+詳細データ: [ALL_MODELS_RTX5070_RTX3060.ja.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md) および [rtx5070-12g_rtx3060-12g.md](engines/basalt-v0.10/models/muse-glimmer-1.5/benchmarks/rtx5070-12g_rtx3060-12g.md)
+
+## RTX 5070 12GB + RTX 3060 12GB 検証モデル一覧
+
+| モデルとエンジン | モード | 最大コンテキスト | 代表速度 | ホスト RAM オフロード |
+| --- | --- | ---: | --- | --- |
+| Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` パッチ) | `split` | **768K** | `pp4096 828 t/s`, `tg struct 158 t/s`, `T=1 26.8 t/s` | **0 B** |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5スロット) | `peer` | **512K** プール | `48K 228.5 t/s`, `120K 225.7 t/s`, warm 合計 **`338.1 t/s`** | 約 14-18 GiB |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5070 単独) | `solo` | **512K** | `4K 220.0 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | 約 14-18 GiB |
+| Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata) | デュアル GPU | **1M** | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | あり |
+| Muse Glimmer 1.5 30B INT4 (`llama.cpp` CUDA) | `split 9,9` | `128K q8_0` / `256K q4_0` | `448K` は `q8_0`/`q4_0` とも OOM | なし |
+
+全 SHA-256、1-5スロット拡張表、OOM ログ、補助 AI 共存実測: [ALL_MODELS_RTX5070_RTX3060.ja.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md)
 
 ## リポジトリ構成
 
+- `docker/` - `Dockerfile.cuda13-builder`、`.env.example`、`compose.muse-glimmer-split.yml`、`compose.qwen4-peer.yml`
+- `scripts/setup_mixed_gpu.sh` - イメージビルド、固定クローン、パッチ、オフライン CUDA 13 ビルド、cubin 検証、venv・設定自動構築
 - [docs/ja/01-why-50xx-30xx-fails.md](docs/ja/01-why-50xx-30xx-fails.md) - 混在構成で分割が失敗する 7つの原因と修正内容
 - [docs/ja/02-ampere-bf16-mma.md](docs/ja/02-ampere-bf16-mma.md) - レジスタスピル解析と Ampere BF16 `m16n8k16` MMA 設計
 - [docs/ja/03-vram-11g-tuning.md](docs/ja/03-vram-11g-tuning.md) - デュアル 12GB VRAM 配分、`kv-pool=full`、ビジョン予約、`768K` チューニング
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - 上流リポジトリ、タグ、コミット、CUDA バージョン固定情報
 - `engines/basalt-v0.10/models/muse-glimmer-1.5/` - パッチスクリプト、単体テスト、設定例、[GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md)、ベンチマーク結果
+- `engines/basalt-v0.10/models/qwen4-35b-a3b/config.example.json` - 検証済み 5スロット 512K PEER 設定
+- [benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md) - 全モデル・SHA-256・OOM・ベンチマーク総覧
 - `benchmarks/stream_bench.py` - OpenAI 互換 SSE ストリーミングベンチマークツール
 - `scripts/audit_public_sanitization.py` - 公開プッシュ前の機密情報漏えい検査スキャナ
 
-## クイックスタート (5ステップ)
+## クイックスタート (ワンコマンド 5070 + 3060 構築)
 
-1. シェルに GPU UUID 環境変数を設定します（数値インデックスの固定は避けてください）。
+1. `docker/.env.example` を `docker/.env` にコピーし、`GPU_BLACKWELL`・`GPU_AMPERE` UUID と `BASALT_ROOT` を設定します。
+2. 1コマンドで CUDA 13 イメージ作成、クローン・パッチ、`museglimmer`+`qwen4exp` 同時オフラインビルド、`sm_120`/`sm_86` cubin 検証、venv・設定準備を完了します。
    ```bash
-   export GPU_BLACKWELL="GPU-your-blackwell-uuid"
-   export GPU_AMPERE="GPU-your-ampere-uuid"
+   bash scripts/setup_mixed_gpu.sh all
    ```
-2. 固定コミットで上流 `basalt` をクローンします。
+3. モデルパック (`.basalt`) を `$BASALT_ROOT/models/` に配置します（SHA-256 は [ALL_MODELS_RTX5070_RTX3060.ja.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.ja.md) を参照）。
+4. `127.0.0.1:18990` で起動します。
    ```bash
-   git clone https://github.com/jesdga/basalt.git "$HOME/basalt-v0.10/src"
-   git -C "$HOME/basalt-v0.10/src" checkout a4cfc94f798402d9895a55a68fdd3fafcc6ec429
+   docker compose --env-file docker/.env -f docker/compose.muse-glimmer-split.yml up -d
+   # または 5スロット Qwen4-35B-A3B PEER:
+   docker compose --env-file docker/.env -f docker/compose.qwen4-peer.yml up -d
    ```
-3. パッチのアンカーを事前チェックし、冪等適用します。
-   ```bash
-   PATCH="engines/basalt-v0.10/models/muse-glimmer-1.5/patch_basalt_v10_muse_ampere.py"
-   python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --check
-   python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --apply
-   ```
-4. CUDA 13 コンテナ内で `-DSPLIT_AMPERE=ON -DPEER_AMPERE=ON` を指定してオフラインビルドします。完全な手順は [GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md) を参照してください。
-5. `basalt-bench`、`basalt serve`、または `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990` で性能を測定します。
+5. `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990` で速度を測定します。手動手順は [GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md) を参照してください。
 
 ## ライセンスと著作権表記
 

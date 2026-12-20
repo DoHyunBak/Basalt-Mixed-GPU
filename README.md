@@ -58,38 +58,49 @@ Measured with `Muse-Glimmer-1.5-30B-NVFP4.basalt` on pinned `basalt v0.10.0` (`a
 | RTX 5070 (12,227 MiB) | 10,632 MiB | 10,638 MiB (+6 MiB) | 1,143 MiB |
 | RTX 3060 (12,288 MiB) | 10,957 MiB | 10,973 MiB (+16 MiB) | 955 MiB |
 
-Full details and live `basalt serve` checks: [rtx5070-12g_rtx3060-12g.md](engines/basalt-v0.10/models/muse-glimmer-1.5/benchmarks/rtx5070-12g_rtx3060-12g.md).
+Full details: [ALL_MODELS_RTX5070_RTX3060.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.md) and [rtx5070-12g_rtx3060-12g.md](engines/basalt-v0.10/models/muse-glimmer-1.5/benchmarks/rtx5070-12g_rtx3060-12g.md).
+
+## All Tested Models on RTX 5070 12GB + RTX 3060 12GB
+
+| Model & Engine | Mode | Max Context | Headline Speed | Host RAM Offload |
+| --- | --- | ---: | --- | --- |
+| Muse Glimmer 1.5 30B NVFP4 (`basalt v0.10.0` patched) | `split` | **768K** | `pp4096 828 t/s`, `tg struct 158 t/s`, `T=1 26.8 t/s` | **0 B** |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5-slot) | `peer` | **512K** pool | `48K 228.5 t/s`, `120K 225.7 t/s`, warm agg **`338.1 t/s`** | ~14-18 GiB |
+| Qwen4-35B-A3B NVFP4 (`basalt`, 5070 only) | `solo` | **512K** | `4K 220.0 t/s`, `120K 197.3 t/s`, `480K 141.1 t/s` | ~14-18 GiB |
+| Qwen4-35B-A3B UD-IQ4_XS (GGUF / Strata) | Dual GPU | **1M** | `4K 109.6 t/s`, `120K 95.3 t/s`, `1M 17.9 t/s` | Yes |
+| Muse Glimmer 1.5 30B INT4 (`llama.cpp` CUDA) | `split 9,9` | `128K q8_0` / `256K q4_0` | `448K` OOM on both `q8_0` and `q4_0` | None |
+
+Full SHA-256 registry, 1-5 slot sweeps, OOM logs, and aux AI coexistence footprints: [ALL_MODELS_RTX5070_RTX3060.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.md).
 
 ## Repository Layout
 
+- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`
+- `scripts/setup_mixed_gpu.sh` - Turn-key idempotent builder (image, pinned clone, patch, offline CUDA 13 build, cubin check, venv, configs)
 - `docs/01-why-50xx-30xx-fails.md` - All 7 root causes and exact fixes for mixed `sm_120 + sm_86` split
 - `docs/02-ampere-bf16-mma.md` - Register-spill analysis and Ampere BF16 `m16n8k16` MMA kernel design
 - `docs/03-vram-11g-tuning.md` - Dual-12GB VRAM accounting, `kv-pool=full`, `vision_room`, and `768K` tuning
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - Pinned upstream repo, tag, commit, and CUDA version
 - `engines/basalt-v0.10/models/muse-glimmer-1.5/` - Patcher, standalone pytest suite, example config, guide, and benchmark report
+- `engines/basalt-v0.10/models/qwen4-35b-a3b/config.example.json` - Verified 5-slot 512K PEER config
+- `benchmarks/ALL_MODELS_RTX5070_RTX3060.md` - Complete model, pack SHA-256, OOM, and speed compendium (`EN`/`KO`/`JA`)
 - `benchmarks/stream_bench.py` - OpenAI-compatible SSE streaming benchmark (TTFT, prefill/decode t/s, warm cache hit, optional peak VRAM)
 - `scripts/audit_public_sanitization.py` - Reusable pre-push leak scanner for public repositories
 
-## Quick Start (5 Steps)
+## Quick Start (Turn-Key RTX 5070 + RTX 3060)
 
-1. Export GPU UUIDs in your shell (never rely on hardcoded numeric indices):
+1. Copy `docker/.env.example` to `docker/.env` and set your GPU UUIDs (`GPU_BLACKWELL`, `GPU_AMPERE`) and `BASALT_ROOT`.
+2. Build the CUDA 13 image, patch `basalt v0.10.0`, compile both `museglimmer` and `qwen4exp`, verify `sm_120` + `sm_86` cubins, and seed configs in one command:
    ```bash
-   export GPU_BLACKWELL="GPU-your-blackwell-uuid"
-   export GPU_AMPERE="GPU-your-ampere-uuid"
+   bash scripts/setup_mixed_gpu.sh all
    ```
-2. Clone upstream `basalt` at the pinned commit:
+3. Place your `.basalt` pack inside `$BASALT_ROOT/models/` (SHA-256 list in [ALL_MODELS_RTX5070_RTX3060.md](benchmarks/ALL_MODELS_RTX5070_RTX3060.md)).
+4. Launch either stack on `127.0.0.1:18990`:
    ```bash
-   git clone https://github.com/jesdga/basalt.git "$HOME/basalt-v0.10/src"
-   git -C "$HOME/basalt-v0.10/src" checkout a4cfc94f798402d9895a55a68fdd3fafcc6ec429
+   docker compose --env-file docker/.env -f docker/compose.muse-glimmer-split.yml up -d
+   # or 5-slot Qwen4-35B-A3B PEER:
+   docker compose --env-file docker/.env -f docker/compose.qwen4-peer.yml up -d
    ```
-3. Dry-run and apply the idempotent patcher:
-   ```bash
-   PATCH="engines/basalt-v0.10/models/muse-glimmer-1.5/patch_basalt_v10_muse_ampere.py"
-   python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --check
-   python3 "$PATCH" --src "$HOME/basalt-v0.10/src" --apply
-   ```
-4. Build offline inside a CUDA 13 container with `-DSPLIT_AMPERE=ON -DPEER_AMPERE=ON` (full copy-paste command in [GUIDE.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md)).
-5. Run `basalt-bench`, `basalt serve`, or `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990`.
+5. Measure live SSE throughput with `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990`. Step-by-step manual details live in [GUIDE.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md).
 
 ## License & Notices
 
