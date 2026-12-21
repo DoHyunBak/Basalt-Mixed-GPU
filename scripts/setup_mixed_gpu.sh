@@ -170,6 +170,9 @@ step_setup_venv() {
   if [ ! -f "$ROOT/configs/qwen4_peer_5slot.json" ]; then
     cp "$REPO_DIR/engines/basalt-v0.10/models/qwen4-35b-a3b/config.example.json" "$ROOT/configs/qwen4_peer_5slot.json"
   fi
+  if [ ! -f "$ROOT/configs/unified_router.json" ]; then
+    cp "$REPO_DIR/engines/basalt-v0.10/unified-router.example.json" "$ROOT/configs/unified_router.json"
+  fi
   echo " - [ok] configs ready under $ROOT/configs/"
 }
 

@@ -1,0 +1,82 @@
+# Hardened Docker Compose for Unified Basalt v0.10.0 Router (sm_120 + sm_86).
+# Serves Qwen4-35B-A3B (PEER 5-slot 512K) and Muse-Glimmer-1.5 (SPLIT 768K / 4-slot 256K)
+# from ONE binary via hot-switching (`POST /v1/load`, `max-loaded-models: 1`).
+# Copy docker/.env.example -> docker/.env and set GPU_BLACKWELL, GPU_AMPERE, BASALT_ROOT.
+name: basalt-mixed-gpu-unified
+
+services:
+  basalt-llm:
+    image: ${BASALT_BUILDER_IMAGE:-basalt-mixed-gpu:cuda13-py312}
+    pull_policy: never
+    container_name: basalt-mixed-gpu-unified
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    user: "${BASALT_UID:-1000}:${BASALT_GID:-1000}"
+    ipc: private
+    shm_size: "2g"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=8g"
+    working_dir: "${BASALT_ROOT}/src"
+    environment:
+      - "HOME=/tmp"
+      - "PYTHONDONTWRITEBYTECODE=1"
+      - "PATH=${BASALT_ROOT}/venv/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      - "LD_LIBRARY_PATH=/usr/local/cuda/lib64"
+      - "HF_HUB_OFFLINE=1"
+      - "TRANSFORMERS_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_BLACKWELL},${GPU_AMPERE}"
+    volumes:
+      - type: bind
+        source: "${BASALT_ROOT}/src"
+        target: "${BASALT_ROOT}/src"
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${BASALT_ROOT}/models"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${BASALT_ROOT}/configs"
+        target: /configs
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${BASALT_ROOT}/venv"
+        target: "${BASALT_ROOT}/venv"
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${BASALT_ROOT}/cache"
+        target: /cache
+        read_only: false
+        bind: {create_host_path: false}
+    ports:
+      - "127.0.0.1:${BASALT_PORT:-18990}:18990"
+    command:
+      - "${BASALT_ROOT}/src/bin/basalt"
+      - "serve"
+      - "--config"
+      - "/configs/unified_router.json"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_BLACKWELL:?set GPU_BLACKWELL in docker/.env}"
+                - "${GPU_AMPERE:?set GPU_AMPERE in docker/.env}"
+              capabilities: [gpu]

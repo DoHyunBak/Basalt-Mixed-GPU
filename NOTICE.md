@@ -48,6 +48,8 @@ SOFTWARE.
 - **Meta Muse Glimmer 1.5 30B (Apache-2.0)** — Basalt Pack: `jesdga/Muse-Glimmer-1.5-Basalt` (https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt)
 - **Qwen4-35B-A3B (Apache-2.0)** — Basalt Packs: `jesdga/Qwen4-35B-A3B-Basalt` and referenced community Basalt packs
 - **Inkling-2-Mini** — Referenced Basalt Packs: `jesdga/Inkling-2-Mini-Basalt` and community packs listed in the per-model guide
+- **Gemma 4** — Referenced Basalt Pack: `jesdga/Gemma-4-Basalt` (`Gemma-4-12B-it-F8.basalt`, benchmarked strictly to document the single-12GB FP8 OOM ceiling; not bundled)
+- **SDXL** — Referenced strictly in secondary-GPU workload routing notes (`Support-3060-GPU`); verify terms on the upstream model card
 - **DFlash-2** — Referenced speculative drafter; verify terms on the upstream model card
 - **Qwen3-TTS (Apache-2.0)** — Referenced strictly in benchmark and stack comparisons (not bundled)
 - **mMARCO** — Referenced reranker mentioned strictly in benchmark and CPU auxiliary stack comparisons; verify terms on the upstream model card

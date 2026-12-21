@@ -3,12 +3,14 @@
   "upstream_repo": "https://github.com/jesdga95/basalt",
   "upstream_tag": "v0.10.0",
   "upstream_commit": "a4cfc94f798402d9895a55a68fdd3fafcc6ec429",
+  "verified_build_commit_short": "a4cfc94f79",
   "cuda_toolkit": "13.0",
   "tested_architectures": {
     "main": "sm_120",
     "secondary": "sm_86"
   },
   "models": [
-    "muse-glimmer-1.5"
+    "muse-glimmer-1.5",
+    "qwen4-35b-a3b"
   ]
 }

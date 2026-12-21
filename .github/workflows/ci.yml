@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Run offline unit tests, syntax checks, and sanitization audit
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet pytest
+          pytest -q engines/basalt-v0.10/models/muse-glimmer-1.5/test_patch_basalt_v10_muse_ampere.py
+          python3 scripts/mixed_gpu_planner.py --self-test
+          python3 -m py_compile benchmarks/stream_bench.py scripts/audit_public_sanitization.py scripts/mixed_gpu_planner.py
+          bash -n scripts/setup_mixed_gpu.sh scripts/check_mixed_gpu_env.sh
+          python3 scripts/audit_public_sanitization.py --root .

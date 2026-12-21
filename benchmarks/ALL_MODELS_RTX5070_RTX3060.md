@@ -86,6 +86,15 @@ Extended Strata GGUF context probe (`128K` to `1M`, all PASS): `128K` `102.0 t/s
 
 Result: Patched `basalt v0.10.0` (`768K`, `nvfp4`, `vision=dynamic`, `10.63 / 10.96 GiB`) outclassed the `llama.cpp` GGUF ceiling by **3x context length** while keeping dynamic vision enabled.
 
+### Basalt v0.10.0 (`build a4cfc94f79`, 175W) Unified `basalt-bench` Snapshot
+
+| Scenario | Size | Ready / Wall | `pp4096` (wall) | `pp16384` (wall) | `tg conv` (accept / len) | `tg struct` (accept / len) | `tg prose` (accept / len) |
+| --- | ---: | --- | ---: | ---: | --- | --- | --- |
+| `Qwen4-35B-A3B` PEER (`5070+3060`) | 32.02 GiB | 18 s / 47 s | **7,718** (6,661) | **12,867** (11,239) | **263** (`60.0%` / `2.74`) | **594** (`93.4%` / `6.91`) | **227** (`51.9%` / `2.33`) |
+| `Qwen4-35B-A3B` Solo (`5070`) | 32.02 GiB | 13 s / 39 s | **7,747** (7,074) | **12,887** (12,114) | **247** (`52.6%` / `2.46`) | **612** (`92.7%` / `6.92`) | **226** (`48.4%` / `2.06`) |
+| `Muse Glimmer 1.5 30B` `SPLIT_AMPERE` | 17.98 GiB | 6 s / 150 s | **894** (885) | **891** (888) | **33** (`12.5%` / `14.87`) | **165** (`93.2%` / `14.89`) | **25** (`8.2%` / `14.93`) |
+| `Gemma-4-12B-it-F8` Solo (`5070`) | 13.40 GiB | 3 s wall | - | - | - | - | OOM at `blk.47.ffn_gate` (12 GB FP8 ceiling) |
+
 ## 7. Coexisting Auxiliary AI Footprints (GPU vs CPU Override)
 
 | Service | Model | RTX 3060 VRAM (GPU mode) | Concurrent Latency under Qwen4 PEER | CPU Override VRAM |
