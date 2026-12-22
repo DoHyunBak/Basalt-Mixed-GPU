@@ -9,6 +9,13 @@
     "main": "sm_120",
     "secondary": "sm_86"
   },
+  "supported_secondary_architectures": [
+    "sm_80",
+    "sm_86",
+    "sm_89",
+    "sm_90"
+  ],
+  "default_split_archs": "80;86;89",
   "models": [
     "muse-glimmer-1.5",
     "qwen4-35b-a3b"

@@ -186,10 +186,24 @@ def test_check_apply_and_idempotency(tmp_path: Path) -> None:
     assert patcher.run_patch(src, apply=True) == 0
     assert (src.parent / "patch_backup_split_ampere").is_dir()
 
+    cmakelists = (src / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert "option(SPLIT_AMPERE " in cmakelists
+    assert 'set(BASALT_SPLIT_ARCHS "80;86;89" CACHE STRING' in cmakelists
+
+    core_libs = (src / "cmake/core_libs.cmake").read_text(encoding="utf-8")
+    assert "BASALT_SPLIT_SM_${_basalt_arch}=1" in core_libs
+    assert "^(80|86|89|90)$" in core_libs
+    assert "list(REMOVE_DUPLICATES BASALT_PEER_ARCH_FLAGS)" in core_libs
+
+    cuda_cc = (src / "include/basalt/core/cuda_cc.hpp").read_text(encoding="utf-8")
+    for macro in ("BASALT_SPLIT_SM_80", "BASALT_SPLIT_SM_86", "BASALT_SPLIT_SM_89", "BASALT_SPLIT_SM_90"):
+        assert macro in cuda_cc
+
     cmake_text = (src / "src/models/museglimmer/museglimmer.cmake").read_text(encoding="utf-8")
     props_block = cmake_text.split("add_library(")[0]
     assert "if(SPLIT_AMPERE)" in props_block
-    assert "--generate-code=arch=compute_86,code=sm_86" in props_block
+    assert "_mg_split_flags" in props_block
+    assert "--generate-code=arch=compute_${_mg_arch},code=sm_${_mg_arch}" in props_block
     assert "src/models/museglimmer/kernels/attn_prompt.cu" not in props_block
     assert "src/models/museglimmer/kernels/ampere_split.cu" in props_block
     assert "src/models/museglimmer/kernels/attn_mma.cu" in props_block
@@ -199,6 +213,7 @@ def test_check_apply_and_idempotency(tmp_path: Path) -> None:
     assert "mode == GpuMode::Split" in gpu_select
     assert "!m.split_ampere" in gpu_select
     assert "gpu_split_supported" in gpu_select
+    assert "BASALT_SPLIT_ARCHS" in gpu_select
 
     split_fwd = (src / "src/models/museglimmer/split_forward.cpp").read_text(encoding="utf-8")
     assert "init_ampere_l0_norm(m, c, err)" in split_fwd
@@ -250,3 +265,98 @@ def test_missing_anchor_aborts_without_modifying_files(tmp_path: Path) -> None:
     assert patcher.run_patch(src, apply=True) == 1
     assert (src / "CMakeLists.txt").read_text(encoding="utf-8") == cmake_before
     assert not (src / "src/models/museglimmer/kernels/ampere_split.cu").exists()
+
+
+def test_upgrades_legacy_sm86_only_patch_cleanly(tmp_path: Path) -> None:
+    src = _make_mock_basalt_tree(tmp_path / "src")
+    (src / "CMakeLists.txt").write_text(
+        'option(PEER_ADA "Compile peer kernels for sm_89 (Ada) in addition to sm_120" OFF)\n'
+        'option(PEER_AMPERE "Compile peer kernels for sm_86 and sm_80 (Ampere) in addition to sm_120" OFF)\n'
+        'option(SPLIT_AMPERE "Compile Muse Glimmer split kernels for sm_86 (Ampere) secondary cards in addition to sm_120" OFF)  # legacy split_ampere\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    (src / "cmake/core_libs.cmake").write_text(
+        'set(BASALT_PEER_ARCH_FLAGS "")\n'
+        "if(PEER_AMPERE)\n"
+        "  add_compile_definitions(BASALT_PEER_AMPERE=1)\n"
+        '  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_86,code=sm_86")\n'
+        '  list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_80,code=sm_80")\n'
+        "endif()\n"
+        "# legacy split_ampere: secondary-card Ampere sm_86 support for Muse Glimmer split.\n"
+        'set(BASALT_SPLIT_ARCH_FLAGS "")\n'
+        "if(SPLIT_AMPERE)\n"
+        "  add_compile_definitions(BASALT_SPLIT_AMPERE=1)\n"
+        '  list(APPEND BASALT_SPLIT_ARCH_FLAGS "--generate-code=arch=compute_86,code=sm_86")\n'
+        "  if(NOT PEER_AMPERE)\n"
+        '    list(APPEND BASALT_PEER_ARCH_FLAGS "--generate-code=arch=compute_86,code=sm_86")\n'
+        "  endif()\n"
+        "endif()\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (src / "include/basalt/core/cuda_cc.hpp").write_text(
+        "inline constexpr bool cuda_cc_peer_compiled(int major, int minor) {\n"
+        "    if (cuda_cc_is_ours(major, minor)) return true;\n"
+        "    return false;\n"
+        "}\n"
+        "\n"
+        "/// Whether this build carries Muse Glimmer split cubins for major.minor (legacy split_ampere).\n"
+        "inline constexpr bool cuda_cc_split_compiled(int major, int minor) {\n"
+        "    if (cuda_cc_is_ours(major, minor)) return true;\n"
+        "#if defined(BASALT_SPLIT_AMPERE)\n"
+        "    if (major == 8 && minor == 6) return true;\n"
+        "#endif\n"
+        "    return false;\n"
+        "}\n"
+        "\n"
+        '/// "sm_120" / "sm_121", for messages.\n'
+        'inline std::string cuda_cc_name() { return "sm_120"; }\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    (src / "src/program/gpu_select.cpp").write_text(
+        "bool gpu_peer_supported(const GpuCard& c) {\n"
+        "    return c.cc_major == 0 || core::cuda_cc_peer_compiled(c.cc_major, c.cc_minor);\n"
+        "}\n"
+        "bool gpu_split_supported(const GpuCard& c) {\n"
+        "    return c.cc_major == 0 || core::cuda_cc_split_compiled(c.cc_major, c.cc_minor);\n"
+        "}\n"
+        "        } else if (mode == GpuMode::Split) {\n"
+        "            if (!gpu_split_supported(g))\n"
+        '                return refuse("gpu-mode split: " + who + " is " + arch_name(g) + "; split runs on " + core::cuda_cc_name() + " cards" +\n'
+        '                              (g.cc_major == 8 && g.cc_minor == 6 ? " (sm_86 secondary split needs -DSPLIT_AMPERE=ON)" : std::string()));\n'
+        "        } else if (!gpu_main_supported(g)) {\n"
+        '            return refuse("gpu-mode " + mode_text);\n'
+        "        }\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (src / "src/models/museglimmer/museglimmer.cmake").write_text(
+        "# legacy split_ampere: attn_prompt.cu stays sm_120-only (uses TMA); sm_86 dispatches to ampere_split.cu.\n"
+        "if(SPLIT_AMPERE)\n"
+        "  set_source_files_properties(\n"
+        "    src/models/museglimmer/kernels/attn.cu\n"
+        "    src/models/museglimmer/kernels/attn_mma.cu\n"
+        "    src/models/museglimmer/kernels/glue.cu\n"
+        "    src/models/museglimmer/kernels/ampere_split.cu\n"
+        '    PROPERTIES COMPILE_OPTIONS "--generate-code=arch=compute_86,code=sm_86")\n'
+        "endif()\n"
+        "add_library(museglimmer_kernels STATIC src/models/museglimmer/kernels/attn.cu src/models/museglimmer/kernels/attn_mma.cu\n"
+        "  src/models/museglimmer/kernels/attn_prompt.cu src/models/museglimmer/kernels/glue.cu\n"
+        "  src/models/museglimmer/kernels/ampere_split.cu)\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    assert patcher.run_patch(src, apply=True) == 0
+    assert 'set(BASALT_SPLIT_ARCHS "80;86;89" CACHE STRING' in (src / "CMakeLists.txt").read_text(encoding="utf-8")
+    assert "BASALT_SPLIT_SM_${_basalt_arch}=1" in (src / "cmake/core_libs.cmake").read_text(encoding="utf-8")
+    assert "BASALT_SPLIT_SM_89" in (src / "include/basalt/core/cuda_cc.hpp").read_text(encoding="utf-8")
+    assert "BASALT_SPLIT_ARCHS" in (src / "src/program/gpu_select.cpp").read_text(encoding="utf-8")
+    assert "_mg_split_flags" in (src / "src/models/museglimmer/museglimmer.cmake").read_text(encoding="utf-8")
+
+    snap1 = {str(p.relative_to(src)): p.read_bytes() for p in sorted(src.rglob("*")) if p.is_file()}
+    assert patcher.run_patch(src, apply=True) == 0
+    snap2 = {str(p.relative_to(src)): p.read_bytes() for p in sorted(src.rglob("*")) if p.is_file()}
+    assert snap1 == snap2

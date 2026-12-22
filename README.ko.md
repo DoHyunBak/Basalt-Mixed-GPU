@@ -102,14 +102,15 @@ flowchart LR
 ## 저장소 구성
 
 - `.github/workflows/ci.yml` - 커밋 SHA 고정 GitHub Actions CI (패처 테스트, 플래너 자가 점검, 문법 검증, 감사 스캐너)
-- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.unified-router.yml`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`, `compose.aux-cpu.example.yml`
-- `scripts/setup_mixed_gpu.sh` - 이미지 빌드, 고정 커밋 클론, 패치, 오프라인 CUDA 13 컴파일, 큐빈 검증, venv·설정 자동 준비
+- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.unified-router.yml`, `compose.multi-gpu-3card.yml`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`, `compose.aux-cpu.example.yml`
+- `scripts/setup_mixed_gpu.sh` - 이미지 빌드, 고정 커밋 클론, 패치, `--secondary-archs` 기반 오프라인 CUDA 13 컴파일, 큐빈 검증, venv·설정 자동 준비
 - `scripts/check_mixed_gpu_env.sh` - UUID 출력 없는 읽기 전용 GPU·연산 능력·RAM·큐빈 점검 스크립트
-- `scripts/mixed_gpu_planner.py` - 무의존성 VRAM/RAM 적합성 플래너 및 Basalt v2 JSON 설정 생성기
+- `scripts/mixed_gpu_planner.py` - 무의존성 VRAM/RAM 적합성 플래너, 13개 조합 프리셋, Basalt v2 JSON 설정 생성기
 - [docs/ko/01-why-50xx-30xx-fails.md](docs/ko/01-why-50xx-30xx-fails.md) - 혼합 아키텍처 분할 실패 원인 7가지와 해결책
 - [docs/ko/02-ampere-bf16-mma.md](docs/ko/02-ampere-bf16-mma.md) - 레지스터 스필 분석과 Ampere BF16 `m16n8k16` MMA 설계
 - [docs/ko/03-vram-11g-tuning.md](docs/ko/03-vram-11g-tuning.md) - 듀얼 12GB VRAM 산정식, `kv-pool=full`, 비전 예약, `768K` 튜닝
 - [docs/ko/04-troubleshooting-and-faq.md](docs/ko/04-troubleshooting-and-faq.md) - 주요 빌드·런타임 오류, `12B FP8` 한계, 핫스위칭, PCIe x4 운용 안내
+- [docs/ko/05-custom-gpu-combinations.md](docs/ko/05-custom-gpu-combinations.md) - Ampere(`sm_80`/`sm_86`), Ada(`sm_89`), Hopper(`sm_90`), 비대칭 VRAM 및 3-GPU 구성 가이드
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - 원본 저장소, 태그, 커밋, CUDA 버전 고정 정보
 - `engines/basalt-v0.10/unified-router.example.json` - 단일 컨테이너 통합 라우터 설정 (`Qwen4-35B-A3B` + `Muse-Glimmer-1.5` 768K / 4슬롯)
 - `engines/basalt-v0.10/models/muse-glimmer-1.5/` - 패치 스크립트, 단위 테스트, 예시 설정, [GUIDE.ko.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ko.md), 벤치마크
@@ -141,6 +142,8 @@ flowchart LR
    docker compose --env-file docker/.env -f docker/compose.qwen4-peer.yml up -d
    ```
 6. `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990`으로 속도를 측정합니다. 오류 및 팁: [docs/ko/04-troubleshooting-and-faq.md](docs/ko/04-troubleshooting-and-faq.md).
+
+> **추가 안내 (다른 GPU 조합):** RTX 5070 + RTX 3060 외에 다른 Blackwell 메인 카드와 Ampere(`sm_80`/`sm_86`), Ada Lovelace(`sm_89`), Hopper(`sm_90`) 또는 3-GPU 구성을 쓰고 싶다면 패처(`-DBASALT_SPLIT_ARCHS`), `setup_mixed_gpu.sh --secondary-archs auto`, `mixed_gpu_planner.py --list-presets`, `docker/compose.multi-gpu-3card.yml`로 선택 적용할 수 있습니다(실측 기준은 5070+3060이며 그 외 조합은 미측정 호환 구성 — 자세한 내용은 [docs/ko/05-custom-gpu-combinations.md](docs/ko/05-custom-gpu-combinations.md) 참고).
 
 ## 라이선스 및 출처
 

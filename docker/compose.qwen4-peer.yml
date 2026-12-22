@@ -1,5 +1,5 @@
-# Hardened Docker Compose for Qwen4-35B-A3B NVFP4 (sm_120 + sm_86 Expert-Tier PEER, 5-slot 512K).
-# Copy docker/.env.example -> docker/.env and set GPU_BLACKWELL, GPU_AMPERE, BASALT_ROOT.
+# Hardened Docker Compose for Qwen4-35B-A3B NVFP4 (Blackwell primary + Ampere/Ada/Blackwell secondary Expert-Tier PEER, 5-slot 512K).
+# Copy docker/.env.example -> docker/.env and set GPU_PRIMARY, GPU_SECONDARY (or legacy GPU_BLACKWELL, GPU_AMPERE), BASALT_ROOT.
 # Security: container listens on 0.0.0.0:18990 inside Docker bridge; host port is strictly loopback-bound (127.0.0.1).
 # If running basalt bare-metal outside Docker, change server.host in config.example.json to 127.0.0.1.
 name: basalt-mixed-gpu-qwen4
@@ -37,7 +37,7 @@ services:
       - "HF_HUB_OFFLINE=1"
       - "TRANSFORMERS_OFFLINE=1"
       - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
-      - "CUDA_VISIBLE_DEVICES=${GPU_BLACKWELL},${GPU_AMPERE}"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY:-${GPU_BLACKWELL:?set GPU_PRIMARY or GPU_BLACKWELL in docker/.env}},${GPU_SECONDARY:-${GPU_AMPERE:?set GPU_SECONDARY or GPU_AMPERE in docker/.env}}"
     volumes:
       - type: bind
         source: "${BASALT_ROOT}/src"
@@ -77,6 +77,6 @@ services:
           devices:
             - driver: nvidia
               device_ids:
-                - "${GPU_BLACKWELL:?set GPU_BLACKWELL in docker/.env}"
-                - "${GPU_AMPERE:?set GPU_AMPERE in docker/.env}"
+                - "${GPU_PRIMARY:-${GPU_BLACKWELL:?set GPU_PRIMARY or GPU_BLACKWELL in docker/.env}}"
+                - "${GPU_SECONDARY:-${GPU_AMPERE:?set GPU_SECONDARY or GPU_AMPERE in docker/.env}}"
               capabilities: [gpu]

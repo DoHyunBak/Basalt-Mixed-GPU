@@ -102,14 +102,15 @@ Full SHA-256 registry, 1-5 slot sweeps, OOM logs, and aux AI coexistence footpri
 ## Repository Layout
 
 - `.github/workflows/ci.yml` - SHA-pinned GitHub Actions CI (patcher tests, planner self-test, syntax checks, sanitization audit)
-- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.unified-router.yml`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`, `compose.aux-cpu.example.yml`
-- `scripts/setup_mixed_gpu.sh` - Turn-key idempotent builder (image, pinned clone, patch, offline CUDA 13 build, cubin check, venv, configs)
+- `docker/` - `Dockerfile.cuda13-builder`, `.env.example`, `compose.unified-router.yml`, `compose.multi-gpu-3card.yml`, `compose.muse-glimmer-split.yml`, `compose.qwen4-peer.yml`, `compose.aux-cpu.example.yml`
+- `scripts/setup_mixed_gpu.sh` - Turn-key idempotent builder (image, pinned clone, patch, offline CUDA 13 build with `--secondary-archs`, cubin check, venv, configs)
 - `scripts/check_mixed_gpu_env.sh` - Read-only GPU topology, compute capability, RAM, and cubin check (zero UUIDs printed)
-- `scripts/mixed_gpu_planner.py` - Zero-dependency VRAM/RAM fit planner & Basalt v2 JSON config emitter
+- `scripts/mixed_gpu_planner.py` - Zero-dependency VRAM/RAM fit planner, 13 GPU-pair presets, and Basalt v2 JSON config emitter
 - `docs/01-why-50xx-30xx-fails.md` - All 7 root causes and exact fixes for mixed `sm_120 + sm_86` split
 - `docs/02-ampere-bf16-mma.md` - Register-spill analysis and Ampere BF16 `m16n8k16` MMA kernel design
 - `docs/03-vram-11g-tuning.md` - Dual-12GB VRAM accounting, `kv-pool=full`, `vision_room`, and `768K` tuning
 - `docs/04-troubleshooting-and-faq.md` - Common build/runtime errors, `12B FP8` ceiling, hot-switching, and PCIe x4 guidance
+- `docs/05-custom-gpu-combinations.md` - (optional) Custom Ampere (`sm_80`/`sm_86`), Ada (`sm_89`), Hopper (`sm_90`), asymmetric VRAM, and 3-GPU setup guide
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - Pinned upstream repo, tag, commit, and CUDA version
 - `engines/basalt-v0.10/unified-router.example.json` - Single-container router config (`Qwen4-35B-A3B` + `Muse-Glimmer-1.5` 768K / 4-slot)
 - `engines/basalt-v0.10/models/muse-glimmer-1.5/` - Patcher, standalone pytest suite, example config, [GUIDE.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.md), and benchmark report
@@ -141,6 +142,8 @@ Full SHA-256 registry, 1-5 slot sweeps, OOM logs, and aux AI coexistence footpri
    docker compose --env-file docker/.env -f docker/compose.qwen4-peer.yml up -d
    ```
 6. Measure live SSE throughput with `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990`. Errors and tips: [docs/04-troubleshooting-and-faq.md](docs/04-troubleshooting-and-faq.md).
+
+> **Note (Other GPU Combinations):** Want to pair another Blackwell primary card with Ampere (`sm_80`/`sm_86`), Ada Lovelace (`sm_89`), Hopper (`sm_90`), or a 3-GPU layout? The patcher (`-DBASALT_SPLIT_ARCHS`), `setup_mixed_gpu.sh --secondary-archs auto`, `mixed_gpu_planner.py --list-presets`, and `docker/compose.multi-gpu-3card.yml` support custom pairs as an optional setup (unbenchmarked outside RTX 5070 + RTX 3060) — see [docs/05-custom-gpu-combinations.md](docs/05-custom-gpu-combinations.md).
 
 ## License & Notices
 

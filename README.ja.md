@@ -102,14 +102,15 @@ flowchart LR
 ## リポジトリ構成
 
 - `.github/workflows/ci.yml` - コミット SHA 固定の GitHub Actions CI (パッチャー検証・プランナー自己テスト・構文チェック・漏えい検査)
-- `docker/` - `Dockerfile.cuda13-builder`、`.env.example`、`compose.unified-router.yml`、`compose.muse-glimmer-split.yml`、`compose.qwen4-peer.yml`、`compose.aux-cpu.example.yml`
-- `scripts/setup_mixed_gpu.sh` - イメージビルド、固定クローン、パッチ、オフライン CUDA 13 ビルド、cubin 検証、venv・設定自動構築
+- `docker/` - `Dockerfile.cuda13-builder`、`.env.example`、`compose.unified-router.yml`、`compose.multi-gpu-3card.yml`、`compose.muse-glimmer-split.yml`、`compose.qwen4-peer.yml`、`compose.aux-cpu.example.yml`
+- `scripts/setup_mixed_gpu.sh` - イメージビルド、固定クローン、パッチ、`--secondary-archs` 対応オフライン CUDA 13 ビルド、cubin 検証、venv・設定自動構築
 - `scripts/check_mixed_gpu_env.sh` - UUID 非出力の読み取り専用 GPU・Compute Capability・RAM・cubin 点検スクリプト
-- `scripts/mixed_gpu_planner.py` - 依存なし VRAM/RAM 適合プランナーおよび Basalt v2 JSON 設定生成ツール
+- `scripts/mixed_gpu_planner.py` - 依存なし VRAM/RAM 適合プランナー、13 種プリセット、Basalt v2 JSON 設定生成ツール
 - [docs/ja/01-why-50xx-30xx-fails.md](docs/ja/01-why-50xx-30xx-fails.md) - 混在構成で分割が失敗する 7つの原因と修正内容
 - [docs/ja/02-ampere-bf16-mma.md](docs/ja/02-ampere-bf16-mma.md) - レジスタスピル解析と Ampere BF16 `m16n8k16` MMA 設計
 - [docs/ja/03-vram-11g-tuning.md](docs/ja/03-vram-11g-tuning.md) - デュアル 12GB VRAM 配分、`kv-pool=full`、ビジョン予約、`768K` チューニング
 - [docs/ja/04-troubleshooting-and-faq.md](docs/ja/04-troubleshooting-and-faq.md) - 主要エラー対策、`12B FP8` 上限、ホット切替、PCIe x4 運用ガイド
+- [docs/ja/05-custom-gpu-combinations.md](docs/ja/05-custom-gpu-combinations.md) - Ampere (`sm_80`/`sm_86`)・Ada (`sm_89`)・Hopper (`sm_90`)・非対称 VRAM・3-GPU 構成ガイド
 - `engines/basalt-v0.10/UPSTREAM_PIN.json` - 上流リポジトリ、タグ、コミット、CUDA バージョン固定情報
 - `engines/basalt-v0.10/unified-router.example.json` - 単一コンテナ統合ルーター設定 (`Qwen4-35B-A3B` + `Muse-Glimmer-1.5` 768K / 4スロット)
 - `engines/basalt-v0.10/models/muse-glimmer-1.5/` - パッチスクリプト、単体テスト、設定例、[GUIDE.ja.md](engines/basalt-v0.10/models/muse-glimmer-1.5/GUIDE.ja.md)、ベンチマーク結果
@@ -141,6 +142,8 @@ flowchart LR
    docker compose --env-file docker/.env -f docker/compose.qwen4-peer.yml up -d
    ```
 6. `python3 benchmarks/stream_bench.py --base-url http://127.0.0.1:18990` で速度を測定します。トラブル対策: [docs/ja/04-troubleshooting-and-faq.md](docs/ja/04-troubleshooting-and-faq.md)。
+
+> **補足 (その他の GPU 組み合わせ):** RTX 5070 + RTX 3060 以外の Blackwell メインカードと Ampere (`sm_80`/`sm_86`)・Ada Lovelace (`sm_89`)・Hopper (`sm_90`) や 3-GPU 構成を使いたい場合は、パッチャー (`-DBASALT_SPLIT_ARCHS`)、`setup_mixed_gpu.sh --secondary-archs auto`、`mixed_gpu_planner.py --list-presets`、`docker/compose.multi-gpu-3card.yml` で任意に拡張できます（実測は 5070+3060 のみ、他構成は未計測の互換対応 — 詳細は [docs/ja/05-custom-gpu-combinations.md](docs/ja/05-custom-gpu-combinations.md) を参照）。
 
 ## ライセンスと著作権表記
 

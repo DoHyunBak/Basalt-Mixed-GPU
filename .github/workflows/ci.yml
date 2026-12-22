@@ -22,6 +22,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check --quiet pytest
           pytest -q engines/basalt-v0.10/models/muse-glimmer-1.5/test_patch_basalt_v10_muse_ampere.py
           python3 scripts/mixed_gpu_planner.py --self-test
+          python3 scripts/mixed_gpu_planner.py --list-presets >/dev/null
           python3 -m py_compile benchmarks/stream_bench.py scripts/audit_public_sanitization.py scripts/mixed_gpu_planner.py
           bash -n scripts/setup_mixed_gpu.sh scripts/check_mixed_gpu_env.sh
           python3 scripts/audit_public_sanitization.py --root .

@@ -63,7 +63,7 @@ SOFTWARE.
 
 ## Trademarks & Non-Affiliation
 
-NVIDIA, GeForce, RTX, CUDA, cuBLAS, Blackwell, Ampere, Meta, and Muse Glimmer are trademarks or registered trademarks of their respective owners. `Basalt-Mixed-GPU` is an independent community project and is not affiliated with, sponsored by, or endorsed by NVIDIA, Meta, or the upstream `basalt` authors.
+NVIDIA, GeForce, RTX, CUDA, cuBLAS, Blackwell, Ampere, Ada Lovelace, Hopper, Meta, and Muse Glimmer are trademarks or registered trademarks of their respective owners. `Basalt-Mixed-GPU` is an independent community project and is not affiliated with, sponsored by, or endorsed by NVIDIA, Meta, or the upstream `basalt` authors.
 
 ## Reporting Attribution or License Concerns
 
